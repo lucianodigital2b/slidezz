@@ -37,11 +37,19 @@ use Laravel\Fortify\Features;
 Route::inertia('/', 'Landing', [
     'canRegister' => Features::enabled(Features::registration()),
     'locale' => 'en',
+    'meta' => [
+        'title' => 'AI Instagram & TikTok Post Generator',
+        'description' => 'Create Instagram and TikTok posts, carousels and videos with AI from a link, topic or idea. A week of posts ready in one afternoon.',
+    ],
 ])->middleware(RedirectBasedOnCountry::class)->name('home');
 
 Route::inertia('/br', 'Landing', [
     'canRegister' => Features::enabled(Features::registration()),
     'locale' => 'pt',
+    'meta' => [
+        'title' => 'IA para criar posts no Instagram e TikTok',
+        'description' => 'Crie posts, carrosséis e vídeos pro Instagram e TikTok com IA a partir de um link, tema ou ideia. Uma semana de posts pronta numa tarde.',
+    ],
 ])->name('home.br');
 
 Route::inertia('/privacy-policy', 'Policy')->name('privacy-policy');

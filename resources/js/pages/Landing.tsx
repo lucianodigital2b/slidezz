@@ -43,7 +43,6 @@ type FeatureCardData = {
 };
 
 type Copy = {
-    meta: { title: string; description: string };
     hero: {
         menu: string;
         login: string;
@@ -178,11 +177,6 @@ const FEATURES_EN = [
 
 const copy: Record<'pt' | 'en', Copy> = {
     pt: {
-        meta: {
-            title: 'Slidezz | Uma semana de posts pra todas as suas redes',
-            description:
-                'O Slidezz cria carrosséis e vídeos com IA a partir de um link, tema ou ideia. Uma semana de posts pronta numa tarde.',
-        },
         hero: {
             menu: 'Menu',
             login: 'Entrar',
@@ -696,11 +690,6 @@ const copy: Record<'pt' | 'en', Copy> = {
         },
     },
     en: {
-        meta: {
-            title: 'Slidezz | A week of posts for every network',
-            description:
-                'Slidezz makes AI carousels and videos from a link, topic or idea. A week of posts ready in one afternoon.',
-        },
         hero: {
             menu: 'Menu',
             login: 'Log in',
@@ -1822,9 +1811,12 @@ const BRAZIL_TIMEZONES = new Set([
 export default function Landing({
     canRegister = true,
     locale = 'pt',
+    meta,
 }: {
     canRegister?: boolean;
     locale?: 'pt' | 'en';
+    // Set on the route, so the server-rendered <title> matches this one.
+    meta?: { title: string; description: string };
 }) {
     const { auth } = usePage().props as any;
     const ctaHref = (
@@ -1882,8 +1874,10 @@ export default function Landing({
 
     return (
         <div className="min-h-screen overflow-x-clip bg-[#FAFBFC] font-landing">
-            <Head title={c.meta.title}>
-                <meta name="description" content={c.meta.description} />
+            <Head title={meta?.title}>
+                {meta?.description && (
+                    <meta name="description" content={meta.description} />
+                )}
             </Head>
 
             <motion.header

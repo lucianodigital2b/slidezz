@@ -36,4 +36,15 @@ class LandingLanguageTest extends TestCase
     {
         $this->get(route('home.br'), ['Accept-Language' => 'en-US'])->assertOk();
     }
+
+    public function test_landings_send_seo_title_and_description_in_the_server_html(): void
+    {
+        $this->get(route('home.br'))
+            ->assertSee('<title inertia>IA para criar posts no Instagram e TikTok - Slidezz</title>', false)
+            ->assertSee('<meta inertia name="description" content="Crie posts, carrosséis e vídeos pro Instagram e TikTok com IA', false);
+
+        $this->get(route('home'), ['Accept-Language' => 'en-US'])
+            ->assertSee('<title inertia>AI Instagram &amp; TikTok Post Generator - Slidezz</title>', false)
+            ->assertSee('<meta inertia name="description" content="Create Instagram and TikTok posts', false);
+    }
 }

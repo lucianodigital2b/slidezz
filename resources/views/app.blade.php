@@ -83,7 +83,14 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            {{-- Without SSR this is the only title and description crawlers and link previews see. --}}
+            @php($meta = $page['props']['meta'] ?? null)
+            @if (is_array($meta) && ! empty($meta['title']))
+                <title inertia>{{ $meta['title'] }} - {{ config('app.name', 'Laravel') }}</title>
+                <meta inertia name="description" content="{{ $meta['description'] ?? '' }}">
+            @else
+                <title inertia>{{ config('app.name', 'Laravel') }}</title>
+            @endif
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
