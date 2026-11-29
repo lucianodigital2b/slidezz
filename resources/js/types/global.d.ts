@@ -40,6 +40,7 @@ declare module '@inertiajs/core' {
             pricing: Pricing | null;
             igEnabled: boolean;
             fbEnabled: boolean;
+            tiktokEnabled: boolean;
             canPost: boolean;
             sidebarOpen: boolean;
             [key: string]: unknown;

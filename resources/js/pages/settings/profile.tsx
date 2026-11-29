@@ -162,7 +162,7 @@ function PlatformRow({
 
 function ConnectedAccounts({ accounts }: { accounts: SocialAccount[] }) {
     const { t } = useTranslation();
-    const { fbEnabled } = usePage().props;
+    const { fbEnabled, tiktokEnabled } = usePage().props;
 
     return (
         <div className="space-y-6">
@@ -175,7 +175,9 @@ function ConnectedAccounts({ accounts }: { accounts: SocialAccount[] }) {
             />
 
             <div className="divide-y divide-border rounded-xl border border-border bg-card">
-                <PlatformRow provider="tiktok" accounts={accounts} />
+                {tiktokEnabled && (
+                    <PlatformRow provider="tiktok" accounts={accounts} />
+                )}
                 <PlatformRow provider="instagram" accounts={accounts} />
                 {fbEnabled && (
                     <PlatformRow provider="facebook" accounts={accounts} />

@@ -78,7 +78,7 @@ async function waitForOutcome(scheduleId: number): Promise<TikTokDraftStatus> {
  */
 export function SendToTikTokButton({ accounts, send, disabled, className }: SendToTikTokButtonProps) {
     const { t } = useTranslation();
-    const { canPost } = usePage().props;
+    const { tiktokEnabled } = usePage().props;
     const [sending, setSending] = useState(false);
 
     const buttonClass = cn(
@@ -87,7 +87,7 @@ export function SendToTikTokButton({ accounts, send, disabled, className }: Send
     );
 
     // Posting is gated per user (can_post) while the TikTok app review is pending.
-    if (!canPost) {
+    if (!tiktokEnabled) {
         return (
             <span
                 title={t('postingSoon.tiktokTooltip')}

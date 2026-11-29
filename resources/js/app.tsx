@@ -31,6 +31,7 @@ createInertiaApp({
         switch (true) {
             case name === 'Onboarding':
             case name === 'Landing':
+            case name === 'LandingV2':
             case name === 'SlideEditor':
             case name === 'VideoEditor':
                 return null;

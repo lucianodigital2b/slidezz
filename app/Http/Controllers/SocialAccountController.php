@@ -24,6 +24,7 @@ class SocialAccountController extends Controller
     public function connect(Request $request, string $provider): RedirectResponse
     {
         abort_if($provider === 'instagram' && ! $request->user()->canUseInstagram(), 403);
+        abort_if($provider === 'tiktok' && ! $request->user()->canUseTikTok(), 403);
         abort_if($provider === 'facebook' && ! $request->user()->canUseFacebook(), 403);
 
         $workspace = Workspace::firstOrCreate(

@@ -20,14 +20,13 @@ import { edit as billingEdit } from '@/routes/billing';
 export function AppSidebar() {
     const { isCurrentUrl } = useCurrentUrl();
     const { t } = useTranslation();
-    const { auth, igEnabled, canPost } = usePage().props;
+    const { auth, igEnabled, canPost, tiktokEnabled } = usePage().props;
 
     const navItems = [
         { title: t('sidebar.agent'), href: '/agent', icon: Bot },
         { title: t('sidebar.generate'), href: '/generate', icon: Sparkles },
-        // Calendar/schedule + analytics are gated to Instagram-enabled users
-        // (canUseInstagram allowlist, which also requires can_post) — both
-        // depend on published social posts.
+        // Calendar/schedule + analytics need a network the user can post to
+        // (Instagram is open to everyone, see User::canUseInstagram).
         ...(igEnabled && canPost
             ? [
                   { title: t('sidebar.schedule'), href: '/schedule', icon: CalendarDays },
@@ -37,7 +36,7 @@ export function AppSidebar() {
             : []),
         { title: t('sidebar.ugc'), href: '/ugc', icon: Radar },
         { title: t('sidebar.tiktok'), href: '/tiktok/create', icon: Music2 },
-        ...(canPost ? [{ title: t('sidebar.automations'), href: '/automations', icon: Zap }] : []),
+        ...(tiktokEnabled ? [{ title: t('sidebar.automations'), href: '/automations', icon: Zap }] : []),
         { title: t('sidebar.mediaLibrary'), href: '/media-library', icon: Images },
         { title: t('sidebar.slideshowEditor'), href: '/slideshow-editor', icon: Layers },
         { title: t('sidebar.videos'), href: '/videos', icon: Clapperboard },

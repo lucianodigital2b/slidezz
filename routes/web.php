@@ -34,7 +34,7 @@ use App\Models\SlideProject;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
-Route::inertia('/', 'Landing', [
+Route::inertia('/', 'LandingV2', [
     'canRegister' => Features::enabled(Features::registration()),
     'locale' => 'en',
     'meta' => [
@@ -43,7 +43,7 @@ Route::inertia('/', 'Landing', [
     ],
 ])->middleware(RedirectBasedOnCountry::class)->name('home');
 
-Route::inertia('/br', 'Landing', [
+Route::inertia('/br', 'LandingV2', [
     'canRegister' => Features::enabled(Features::registration()),
     'locale' => 'pt',
     'meta' => [
@@ -120,8 +120,8 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class])->group(
     Route::delete('tiktok/{contentProject}', [SlideshowGeneratorController::class, 'destroy'])->name('tiktok.destroy');
 
     // Drafts sent to the creator's TikTok inbox (they add sound + caption and post from the app).
-    // Every posting route is gated per user (can_post) until the TikTok/Meta app reviews pass.
-    Route::middleware(EnsureCanPost::class)->group(function () {
+    // TikTok stays gated per user (can_post) until the TikTok app review passes.
+    Route::middleware(EnsureCanPost::class.':tiktok')->group(function () {
         Route::middleware('throttle:20,1')->group(function () {
             Route::post('tiktok/{contentProject}/draft', [TikTokDraftController::class, 'contentProject'])->name('tiktok.draft');
             Route::post('slideshow-editor/{slideProject}/publish/tiktok', [TikTokDraftController::class, 'slideProject'])->name('slideshow-editor.publish.tiktok');
@@ -130,7 +130,8 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class])->group(
         Route::get('tiktok-drafts/{schedule}', [TikTokDraftController::class, 'status'])->name('tiktok-drafts.status');
     });
 
-    Route::middleware(EnsureCanPost::class)->group(function () {
+    // Automations only post TikTok drafts, so they share the TikTok gate.
+    Route::middleware(EnsureCanPost::class.':tiktok')->group(function () {
         Route::get('automations', [AutomationController::class, 'index'])->name('automations');
         Route::post('automations', [AutomationController::class, 'store'])->name('automations.store');
         Route::put('automations/{automation}', [AutomationController::class, 'update'])->name('automations.update');

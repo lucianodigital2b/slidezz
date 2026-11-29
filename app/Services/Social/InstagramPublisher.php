@@ -57,9 +57,14 @@ class InstagramPublisher implements SocialPublisher
         $scopes = [
             'instagram_business_basic',
             'instagram_business_content_publish',
-            // Views, shares and saves of each post (getAnalytics).
-            'instagram_business_manage_insights',
         ];
+
+        // Views, shares and saves of each post (getAnalytics). No advanced
+        // access yet, so only app testers are asked for it (see
+        // User::canUseInstagramInsights); everyone else gets likes/comments.
+        if (auth()->user()?->canUseInstagramInsights()) {
+            $scopes[] = 'instagram_business_manage_insights';
+        }
 
         // No force_reauth: it sends the user through Instagram's login/account
         // picker, which re-encodes the URL and turns the scope comma into a

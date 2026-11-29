@@ -7,8 +7,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Gates every social-posting route behind the per-user `can_post` flag
- * (see User::canPost). Generating and downloading stay open to everyone.
+ * Gates social-posting routes (see User::canPost). With the `tiktok`
+ * argument (EnsureCanPost::class.':tiktok') it checks User::canUseTikTok,
+ * which still needs the per-user `can_post` flag. Generating and downloading
+ * stay open to everyone.
  */
 class EnsureCanPost
 {
@@ -17,11 +19,12 @@ class EnsureCanPost
     /**
      * @param  Closure(Request): (Response)  $next
      */
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $network = null): Response
     {
         $user = $request->user();
+        $allowed = $network === 'tiktok' ? $user?->canUseTikTok() : $user?->canPost();
 
-        if (! $user || ! $user->canPost()) {
+        if (! $allowed) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'error' => 'posting_disabled',

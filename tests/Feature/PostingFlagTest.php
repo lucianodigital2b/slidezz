@@ -13,18 +13,41 @@ class PostingFlagTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_new_users_cannot_post_by_default(): void
+    public function test_new_users_can_post_to_instagram_but_not_tiktok(): void
     {
-        $this->assertFalse(User::factory()->create()->fresh()->canPost());
+        $user = User::factory()->create()->fresh();
+
+        $this->assertTrue($user->canPost());
+        $this->assertTrue($user->canUseInstagram());
+        $this->assertFalse($user->canUseTikTok());
+        $this->assertFalse($user->canUseFacebook());
     }
 
-    public function test_user_without_flag_is_redirected_from_schedule(): void
+    public function test_user_without_flag_can_open_schedule(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->get('/schedule')
+            ->assertOk();
+    }
+
+    public function test_user_without_flag_is_redirected_from_automations(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/automations')
             ->assertRedirect('/dashboard');
+    }
+
+    public function test_user_without_flag_cannot_connect_tiktok(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/social-accounts/tiktok/connect')
+            ->assertForbidden();
     }
 
     public function test_user_without_flag_cannot_send_tiktok_draft(): void
@@ -39,13 +62,11 @@ class PostingFlagTest extends TestCase
             ->assertJson(['error' => 'posting_disabled']);
     }
 
-    public function test_user_without_flag_gets_403_from_posts_api(): void
+    public function test_user_without_flag_can_use_posts_api(): void
     {
         Sanctum::actingAs(User::factory()->create());
 
-        $this->getJson('/api/posts')
-            ->assertForbidden()
-            ->assertJson(['error' => 'posting_disabled']);
+        $this->getJson('/api/posts')->assertOk();
     }
 
     public function test_user_with_flag_can_use_posts_api(): void
@@ -55,16 +76,17 @@ class PostingFlagTest extends TestCase
         $this->getJson('/api/posts')->assertOk();
     }
 
-    public function test_instagram_needs_the_flag_even_when_allowlisted(): void
+    public function test_instagram_insights_scope_only_for_allowlisted_users(): void
     {
         $user = User::factory()->create();
+        config()->set('services.instagram.feature_user_ids', '');
+
+        $this->assertTrue($user->canUseInstagram());
+        $this->assertFalse($user->canUseInstagramInsights());
+
         config()->set('services.instagram.feature_user_ids', (string) $user->id);
 
-        $this->assertFalse($user->canUseInstagram());
-
-        $user->forceFill(['can_post' => true])->save();
-
-        $this->assertTrue($user->fresh()->canUseInstagram());
+        $this->assertTrue($user->canUseInstagramInsights());
     }
 
     public function test_flag_is_shared_with_inertia(): void
@@ -73,6 +95,9 @@ class PostingFlagTest extends TestCase
 
         $this->actingAs($user)
             ->get('/dashboard')
-            ->assertInertia(fn ($page) => $page->where('canPost', false));
+            ->assertInertia(fn ($page) => $page
+                ->where('canPost', true)
+                ->where('igEnabled', true)
+                ->where('tiktokEnabled', false));
     }
 }

@@ -61,15 +61,19 @@ class SocialAccountControllerTest extends TestCase
         $this->get('/social-accounts/tiktok/connect')->assertRedirect('/login');
     }
 
-    public function test_instagram_connect_is_forbidden_for_non_allowed_user(): void
+    public function test_instagram_connect_is_open_without_insights_scope_for_regular_user(): void
     {
         config(['services.instagram.feature_user_ids' => '']);
 
-        $user = User::factory()->canPost()->create();
+        $user = User::factory()->create();
 
-        $this->actingAs($user)
+        $location = $this->actingAs($user)
             ->get('/social-accounts/instagram/connect')
-            ->assertForbidden();
+            ->assertRedirect()
+            ->headers->get('Location');
+
+        $this->assertStringContainsString('scope=instagram_business_basic%2Cinstagram_business_content_publish&', $location);
+        $this->assertStringNotContainsString('manage_insights', $location);
     }
 
     public function test_instagram_connect_is_allowed_for_listed_user(): void

@@ -39,6 +39,9 @@ class LandingLanguageTest extends TestCase
 
     public function test_landings_send_seo_title_and_description_in_the_server_html(): void
     {
+        // CI copies .env.example (APP_NAME=Laravel); production is "Slidezz".
+        config(['app.name' => 'Slidezz']);
+
         $this->get(route('home.br'))
             ->assertSee('<title inertia>IA para criar posts no Instagram e TikTok - Slidezz</title>', false)
             ->assertSee('<meta inertia name="description" content="Crie posts, carrosséis e vídeos pro Instagram e TikTok com IA', false);

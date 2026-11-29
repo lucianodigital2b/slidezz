@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Laravel\Cashier\Billable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
@@ -59,40 +60,65 @@ class User extends Authenticatable
     }
 
     /**
-     * Whether the user may post to social networks (connect accounts, send
-     * TikTok drafts, publish to Instagram, schedule, automations, analytics,
-     * API/MCP posts). Off by default while the TikTok and Meta app reviews are
-     * pending; set per user (`can_post`) by an admin. See EnsureCanPost.
+     * Whether the user may post to social networks at all (connect accounts,
+     * schedule, automations, analytics, reports, API/MCP posts). Open to
+     * everyone since Instagram posting is (see canUseInstagram); each network
+     * still has its own gate. See EnsureCanPost.
      */
     public function canPost(): bool
+    {
+        return $this->canUseInstagram() || $this->canUseTikTok();
+    }
+
+    /**
+     * Instagram posting is open to every user: the Meta app is Live with
+     * instagram_business_basic and instagram_business_content_publish
+     * approved (App Review passed on 12/11/2026).
+     */
+    public function canUseInstagram(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Users who get the instagram_business_manage_insights scope at Instagram
+     * login (views, shares and saves per post). That permission has no
+     * advanced access yet, so asking a regular user for it would break the
+     * login; only INSTAGRAM_FEATURE_USER_IDS (app testers) get it.
+     */
+    public function canUseInstagramInsights(): bool
+    {
+        return $this->featureUserIds('services.instagram.feature_user_ids')->contains($this->id);
+    }
+
+    /**
+     * TikTok stays behind the per-user `can_post` flag while the TikTok app
+     * is still in sandbox (production review not passed).
+     */
+    public function canUseTikTok(): bool
     {
         return (bool) $this->can_post;
     }
 
     /**
-     * Whether the user is allowed to see and use the Instagram integration.
-     *
-     * Gated behind INSTAGRAM_FEATURE_USER_IDS while the integration is in Meta
-     * App Review: only the listed user IDs (e.g. Meta reviewers) get access.
+     * Facebook Pages stay behind FACEBOOK_FEATURE_USER_IDS (plus the
+     * `can_post` flag) until pages_manage_posts passes Meta App Review.
      */
-    public function canUseInstagram(): bool
-    {
-        $ids = collect(explode(',', (string) config('services.instagram.feature_user_ids')))
-            ->map(fn (string $id): string => trim($id))
-            ->filter()
-            ->map(fn (string $id): int => (int) $id);
-
-        return $this->canPost() && $ids->contains($this->id);
-    }
-
     public function canUseFacebook(): bool
     {
-        $ids = collect(explode(',', (string) config('services.facebook.feature_user_ids')))
+        return (bool) $this->can_post
+            && $this->featureUserIds('services.facebook.feature_user_ids')->contains($this->id);
+    }
+
+    /**
+     * @return Collection<int, int>
+     */
+    private function featureUserIds(string $configKey)
+    {
+        return collect(explode(',', (string) config($configKey)))
             ->map(fn (string $id): string => trim($id))
             ->filter()
             ->map(fn (string $id): int => (int) $id);
-
-        return $this->canPost() && $ids->contains($this->id);
     }
 
     /**

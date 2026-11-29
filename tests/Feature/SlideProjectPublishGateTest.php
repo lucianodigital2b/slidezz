@@ -12,11 +12,11 @@ class SlideProjectPublishGateTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_publish_to_instagram_is_forbidden_for_non_allowed_user(): void
+    public function test_publish_to_instagram_is_open_to_users_without_flag(): void
     {
         config(['services.instagram.feature_user_ids' => '']);
 
-        $user = User::factory()->canPost()->create();
+        $user = User::factory()->create();
         $workspace = Workspace::factory()->create(['owner_id' => $user->id]);
         $project = SlideProject::create([
             'workspace_id' => $workspace->id,
@@ -25,9 +25,10 @@ class SlideProjectPublishGateTest extends TestCase
             'slides' => [],
         ]);
 
+        // Past the gate, so an empty payload fails validation (422), not 403.
         $this->actingAs($user)
             ->postJson("/slideshow-editor/{$project->id}/publish/instagram")
-            ->assertForbidden();
+            ->assertStatus(422);
     }
 
     public function test_publish_gate_passes_for_listed_user_then_validates(): void
