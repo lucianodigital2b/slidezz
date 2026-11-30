@@ -177,6 +177,48 @@ class FacebookPublisherTest extends TestCase
         $this->assertSame('page-token-1', SocialAccount::where('provider_id', 'page-1')->value('access_token'));
     }
 
+    public function test_facebook_callback_includes_granted_business_pages_missing_from_me_accounts(): void
+    {
+        Http::fake([
+            'graph.facebook.com/v21.0/oauth/access_token*' => Http::sequence()
+                ->push(['access_token' => 'short-lived-user-token'])
+                ->push(['access_token' => 'long-lived-user-token']),
+            'graph.facebook.com/v21.0/me/accounts*' => Http::response([
+                'data' => [['id' => 'page-1', 'name' => 'Page One', 'access_token' => 'page-token-1']],
+            ]),
+            'graph.facebook.com/v21.0/debug_token*' => Http::response([
+                'data' => ['granular_scopes' => [
+                    ['scope' => 'pages_manage_posts', 'target_ids' => ['page-1', 'biz-page']],
+                    ['scope' => 'pages_show_list', 'target_ids' => ['page-1', 'biz-page']],
+                ]],
+            ]),
+            'graph.facebook.com/v21.0/biz-page*' => Http::response([
+                'id' => 'biz-page', 'name' => 'Business Page', 'access_token' => 'biz-page-token',
+            ]),
+        ]);
+
+        $user = User::factory()->canPost()->create();
+        $workspace = Workspace::factory()->create(['owner_id' => $user->id]);
+        $state = rtrim(strtr(base64_encode(json_encode([
+            'workspace_id' => $workspace->id,
+            'nonce' => 'n',
+            'hmac' => hash_hmac('sha256', $workspace->id.'|n', config('app.key')),
+        ])), '+/', '-_'), '=');
+
+        $this->actingAs($user)
+            ->withSession(['facebook_oauth_state' => $state])
+            ->get('/social-accounts/facebook/callback?code=auth-code')
+            ->assertRedirect('/social-accounts/facebook/pages');
+
+        $this->get('/social-accounts/facebook/pages')
+            ->assertInertia(fn (Assert $page) => $page->has('pages', 2)->where('pages.1.id', 'biz-page'));
+
+        $this->post('/social-accounts/facebook/pages', ['page_ids' => ['biz-page']])
+            ->assertRedirect('/settings/profile');
+
+        $this->assertSame('biz-page-token', SocialAccount::where('provider_id', 'biz-page')->value('access_token'));
+    }
+
     private function pendingPages(Workspace $workspace, int $expiresInMinutes = 30): array
     {
         return ['facebook_pending_pages' => [

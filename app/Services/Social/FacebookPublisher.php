@@ -179,6 +179,10 @@ class FacebookPublisher implements SocialPublisher
             $next = $response->json('paging.next');
         }
 
+        // /me/accounts leaves out Pages the person reaches only through a
+        // business portfolio, even when they were picked in the dialog.
+        $pages = [...$pages, ...$this->grantedPagesMissingFrom($pages, $userToken)];
+
         Log::info('[Facebook] Fetched Pages', ['page_count' => count($pages)]);
 
         if (empty($pages)) {
@@ -187,6 +191,53 @@ class FacebookPublisher implements SocialPublisher
         }
 
         return ['workspace_id' => $workspaceId, 'pages' => $pages];
+    }
+
+    /**
+     * Pages granted in the Login for Business dialog (pages_show_list target
+     * ids in the token's granular scopes) that /me/accounts did not return.
+     * A failure here only loses those extra Pages, never the connection.
+     *
+     * @param  list<array{id: string}>  $pages
+     * @return list<array{id: string, name: ?string, avatar: ?string, access_token: string}>
+     */
+    private function grantedPagesMissingFrom(array $pages, string $userToken): array
+    {
+        try {
+            $scopes = Http::get($this->baseUrl.'/debug_token', [
+                'input_token' => $userToken,
+                'access_token' => $this->clientId.'|'.$this->clientSecret,
+            ])->throw()->json('data.granular_scopes') ?? [];
+
+            $granted = collect($scopes)->firstWhere('scope', 'pages_show_list')['target_ids'] ?? [];
+            $missing = array_diff(array_map('strval', $granted), array_column($pages, 'id'));
+
+            $extra = [];
+
+            foreach ($missing as $pageId) {
+                $page = Http::withToken($userToken)->acceptJson()
+                    ->get($this->baseUrl.'/'.$pageId, ['fields' => 'id,name,access_token,picture{url}'])
+                    ->throw()
+                    ->json();
+
+                if (empty($page['access_token'])) {
+                    continue;
+                }
+
+                $extra[] = [
+                    'id' => (string) $page['id'],
+                    'name' => $page['name'] ?? null,
+                    'avatar' => $page['picture']['url'] ?? ($page['picture']['data']['url'] ?? null),
+                    'access_token' => (string) $page['access_token'],
+                ];
+            }
+
+            return $extra;
+        } catch (\Throwable $e) {
+            Log::warning('[Facebook] Could not read granted Pages outside /me/accounts', ['message' => $e->getMessage()]);
+
+            return [];
+        }
     }
 
     /**
