@@ -9,10 +9,13 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +23,17 @@ use Illuminate\Validation\ValidationException;
 class PostService
 {
     private const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+
+    /** Instagram Reels through the Graph API take up to 300 MB. */
+    public const MAX_VIDEO_BYTES = 300 * 1024 * 1024;
+
+    /** Reels run from 3 seconds to 15 minutes. */
+    private const MIN_VIDEO_SECONDS = 3;
+
+    private const MAX_VIDEO_SECONDS = 15 * 60;
+
+    /** Octane stops a request at 60 s, so the download gets less than that. */
+    private const VIDEO_DOWNLOAD_TIMEOUT = 45;
 
     public function workspaceIds(User $user): Collection
     {
@@ -92,6 +106,55 @@ class PostService
         }
 
         $project = $this->createContentProject($account, $paths, $caption, $title);
+
+        return $this->schedule($account, $project, $publishAt);
+    }
+
+    public function createFromVideoFile(User $user, int $accountId, string $publishAt, ?string $caption, ?string $title, UploadedFile $file): Schedule
+    {
+        $account = SocialAccount::whereIn('workspace_id', $this->workspaceIds($user))
+            ->findOrFail($accountId);
+
+        $this->probeVideo($file->getRealPath(), 'video');
+
+        $disk = Storage::disk(config('filesystems.media_disk'));
+        $folder = $this->newFolder($account);
+        $extension = strtolower($file->extension()) === 'mov' ? 'mov' : 'mp4';
+        $path = $disk->putFileAs($folder, $file, "video.{$extension}", 'public');
+
+        $project = $this->createVideoProject($account, $path, $caption, $title);
+
+        return $this->schedule($account, $project, $publishAt);
+    }
+
+    public function createFromVideoUrl(User $user, int $accountId, string $publishAt, ?string $caption, ?string $title, string $url): Schedule
+    {
+        $account = SocialAccount::whereIn('workspace_id', $this->workspaceIds($user))
+            ->findOrFail($accountId);
+
+        $disk = Storage::disk(config('filesystems.media_disk'));
+        $folder = $this->newFolder($account);
+        $tmp = tempnam(sys_get_temp_dir(), 'slidezz-video-');
+
+        try {
+            $this->fetchSafely($url, 'video_url', 'the video', self::MAX_VIDEO_BYTES, self::VIDEO_DOWNLOAD_TIMEOUT, $tmp);
+
+            if (filesize($tmp) > self::MAX_VIDEO_BYTES) {
+                throw ValidationException::withMessages(['video_url' => 'Could not use the video: file exceeds 300 MB.']);
+            }
+
+            $this->probeVideo($tmp, 'video_url');
+            // mp4 and mov share one container (ffprobe calls both "mov,mp4,..."); the platforms read either.
+            $path = $disk->putFileAs($folder, new File($tmp), 'video.mp4', 'public');
+
+            $project = $this->createVideoProject($account, $path, $caption, $title);
+        } catch (\Throwable $e) {
+            $disk->deleteDirectory($folder);
+
+            throw $e;
+        } finally {
+            @unlink($tmp);
+        }
 
         return $this->schedule($account, $project, $publishAt);
     }
@@ -204,6 +267,7 @@ class PostService
             'error_log' => $s->error_log,
             'platform_post_id' => $s->platform_post_id,
             'content_project_id' => $s->content_project_id,
+            'type' => $s->contentProject->type,
             'title' => $s->contentProject->title,
             'caption' => (string) ($data['caption'] ?? ''),
             'social_account' => [
@@ -220,43 +284,7 @@ class PostService
      */
     private function downloadImage(string $url, int $index): array
     {
-        $parts = parse_url($url);
-
-        if (! isset($parts['scheme'], $parts['host']) || $parts['scheme'] !== 'https') {
-            throw ValidationException::withMessages(['image_urls' => "Could not use image {$index}: only HTTPS URLs are allowed."]);
-        }
-
-        $host = $parts['host'];
-        $ip = $this->publicIpFor($host);
-
-        if ($ip === null) {
-            throw ValidationException::withMessages(['image_urls' => "Could not use image {$index}: host IP is not public."]);
-        }
-
-        $maxBytes = self::MAX_IMAGE_BYTES;
-
-        try {
-            $response = Http::timeout(30)
-                ->withOptions([
-                    'allow_redirects' => false,
-                    // Connect to the IP we checked, so DNS can't change between check and download.
-                    'curl' => [CURLOPT_RESOLVE => ["{$host}:".($parts['port'] ?? 443).":{$ip}"]],
-                    'progress' => function ($total, $downloaded) use ($maxBytes): void {
-                        if ($total > $maxBytes || $downloaded > $maxBytes) {
-                            throw new \RuntimeException('too large');
-                        }
-                    },
-                ])
-                ->get($url);
-        } catch (\Throwable) {
-            throw ValidationException::withMessages(['image_urls' => "Could not use image {$index}: download failed or file exceeds 20 MB."]);
-        }
-
-        if (! $response->successful()) {
-            throw ValidationException::withMessages(['image_urls' => "Could not use image {$index}: download failed with status {$response->status()}."]);
-        }
-
-        $body = $response->body();
+        $body = $this->fetchSafely($url, 'image_urls', "image {$index}", self::MAX_IMAGE_BYTES, 30)->body();
 
         if (strlen($body) > self::MAX_IMAGE_BYTES) {
             throw ValidationException::withMessages(['image_urls' => "Could not use image {$index}: file exceeds 20 MB."]);
@@ -284,6 +312,108 @@ class PostService
             'binary' => $body,
             'extension' => $extensions[$mime],
         ];
+    }
+
+    /**
+     * SSRF-safe GET: HTTPS only, public IPs only, pinned to the checked IP, no
+     * redirects, and stopped once it passes $maxBytes. With $sink the body is
+     * streamed to that file instead of memory (videos are too big for a worker).
+     */
+    private function fetchSafely(string $url, string $field, string $label, int $maxBytes, int $timeout, ?string $sink = null): Response
+    {
+        $parts = parse_url($url);
+
+        if (! isset($parts['scheme'], $parts['host']) || $parts['scheme'] !== 'https') {
+            throw ValidationException::withMessages([$field => "Could not use {$label}: only HTTPS URLs are allowed."]);
+        }
+
+        $host = $parts['host'];
+        $ip = $this->publicIpFor($host);
+
+        if ($ip === null) {
+            throw ValidationException::withMessages([$field => "Could not use {$label}: host IP is not public."]);
+        }
+
+        $limit = $maxBytes >= 1024 * 1024 ? intdiv($maxBytes, 1024 * 1024).' MB' : "{$maxBytes} bytes";
+        $options = [
+            'allow_redirects' => false,
+            // Connect to the IP we checked, so DNS can't change between check and download.
+            'curl' => [CURLOPT_RESOLVE => ["{$host}:".($parts['port'] ?? 443).":{$ip}"]],
+            'progress' => function ($total, $downloaded) use ($maxBytes): void {
+                if ($total > $maxBytes || $downloaded > $maxBytes) {
+                    throw new \RuntimeException('too large');
+                }
+            },
+        ];
+
+        if ($sink !== null) {
+            $options['sink'] = $sink;
+        }
+
+        try {
+            $response = Http::timeout($timeout)->withOptions($options)->get($url);
+        } catch (\Throwable) {
+            $message = $sink !== null
+                ? "Could not use {$label}: download failed, took too long or file exceeds {$limit}. If the download is slow, upload the file instead."
+                : "Could not use {$label}: download failed or file exceeds {$limit}.";
+
+            throw ValidationException::withMessages([$field => $message]);
+        }
+
+        if (! $response->successful()) {
+            throw ValidationException::withMessages([$field => "Could not use {$label}: download failed with status {$response->status()}."]);
+        }
+
+        return $response;
+    }
+
+    /**
+     * Checks with ffprobe that the file is a video Reels accept: a video stream
+     * and 3 s to 15 min. Protected so tests can skip the real binary.
+     */
+    protected function probeVideo(string $path, string $field): void
+    {
+        $ffprobe = str_replace('ffmpeg', 'ffprobe', config('services.ffmpeg.binary', 'ffmpeg'));
+
+        $result = Process::timeout(30)->run([
+            $ffprobe, '-v', 'error',
+            '-show_entries', 'format=duration:stream=codec_type',
+            '-of', 'json', $path,
+        ]);
+
+        $info = $result->successful() ? json_decode($result->output(), true) : null;
+        $hasVideo = collect($info['streams'] ?? [])->contains(fn ($s) => ($s['codec_type'] ?? null) === 'video');
+
+        if (! $hasVideo) {
+            throw ValidationException::withMessages([$field => 'Could not use the video: not a valid video file (send mp4 or mov).']);
+        }
+
+        $seconds = (float) ($info['format']['duration'] ?? 0);
+
+        if ($seconds < self::MIN_VIDEO_SECONDS || $seconds > self::MAX_VIDEO_SECONDS) {
+            throw ValidationException::withMessages([$field => sprintf('Could not use the video: it lasts %.1f s, it must be between 3 seconds and 15 minutes.', $seconds)]);
+        }
+    }
+
+    /**
+     * Same shape as a rendered video sent from the editor (TikTokDraftController):
+     * Instagram and Facebook read video_url, TikTok reads script_data.video_path.
+     */
+    private function createVideoProject(SocialAccount $account, string $path, ?string $caption, ?string $title): ContentProject
+    {
+        $disk = Storage::disk(config('filesystems.media_disk'));
+
+        return ContentProject::create([
+            'workspace_id' => $account->workspace_id,
+            'title' => $title ?? Str::limit((string) ($caption ?? ''), 80) ?: 'Untitled',
+            'type' => 'video',
+            'status' => 'ready',
+            'video_url' => url($disk->url($path)),
+            'script_data' => [
+                'caption' => $caption ?? '',
+                'video_path' => $path,
+            ],
+        ]);
     }
 
     /**

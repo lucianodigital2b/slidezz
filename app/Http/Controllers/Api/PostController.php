@@ -45,17 +45,32 @@ class PostController extends Controller
             'publish_at' => ['required', 'date', 'after:now'],
             'caption' => ['nullable', 'string', 'max:5000'],
             'title' => ['nullable', 'string', 'max:255'],
-            'images' => ['required', 'array', 'min:1', 'max:35'],
+            'images' => ['required_without_all:video,video_url', 'array', 'min:1', 'max:35'],
             'images.*' => ['file', 'image', 'max:20480'],
+            // 300 MB, the Instagram Reels limit.
+            'video' => ['required_without_all:images,video_url', 'file', 'mimetypes:video/mp4,video/quicktime', 'max:307200'],
+            'video_url' => ['required_without_all:images,video', 'string', 'url'],
         ]);
 
-        $schedule = $this->posts->createFromFiles(
+        $given = array_values(array_filter(['images', 'video', 'video_url'], fn (string $key) => isset($validated[$key])));
+
+        if (count($given) > 1) {
+            throw ValidationException::withMessages([$given[1] => 'Send only one of images, video or video_url.']);
+        }
+
+        $method = match ($given[0]) {
+            'video' => 'createFromVideoFile',
+            'video_url' => 'createFromVideoUrl',
+            default => 'createFromFiles',
+        };
+
+        $schedule = $this->posts->{$method}(
             $request->user(),
             $validated['social_account_id'],
             $validated['publish_at'],
             $validated['caption'] ?? null,
             $validated['title'] ?? null,
-            $validated['images'],
+            $validated[$given[0]],
         );
 
         return response()->json(['data' => $this->posts->present($schedule)], 201);

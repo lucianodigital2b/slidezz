@@ -21,6 +21,7 @@ use App\Models\Workspace;
 use App\Services\Posts\PostService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -203,6 +204,54 @@ class SlidezzMcpServerTest extends TestCase
         $project = ContentProject::firstOrFail();
         $this->assertCount(1, $project->script_data['slides']);
         Storage::disk('public')->assertExists($project->script_data['slides'][0]['path']);
+    }
+
+    public function test_create_post_with_video_url_schedules_a_video(): void
+    {
+        [$user, , $account] = $this->accountFor('instagram');
+
+        $this->app->instance(PostService::class, new class extends PostService
+        {
+            protected function publicIpFor(string $host): ?string
+            {
+                return '93.184.216.34';
+            }
+        });
+        Process::fake(['*' => Process::result('{"streams":[{"codec_type":"video"}],"format":{"duration":"14.5"}}')]);
+        Http::fake(['https://cdn.example.com/reel.mp4' => Http::response(str_repeat('x', 2048), 200, ['Content-Type' => 'video/mp4'])]);
+
+        SlidezzServer::actingAs($user)
+            ->tool(CreatePostTool::class, [
+                'social_account_id' => $account->id,
+                'publish_at' => now()->addDay()->toIso8601String(),
+                'caption' => 'reel',
+                'video_url' => 'https://cdn.example.com/reel.mp4',
+            ])
+            ->assertOk()
+            ->assertSee('"type":"video"');
+
+        $project = ContentProject::firstOrFail();
+        $this->assertSame('video', $project->type);
+        $this->assertNotEmpty($project->video_url);
+        Storage::disk('public')->assertExists($project->script_data['video_path']);
+    }
+
+    public function test_create_post_with_video_url_and_image_urls_fails_validation(): void
+    {
+        [$user, , $account] = $this->accountFor('instagram');
+        Http::fake();
+
+        SlidezzServer::actingAs($user)
+            ->tool(CreatePostTool::class, [
+                'social_account_id' => $account->id,
+                'publish_at' => now()->addDay()->toIso8601String(),
+                'image_urls' => ['https://example.com/a.png'],
+                'video_url' => 'https://cdn.example.com/reel.mp4',
+            ])
+            ->assertHasErrors();
+
+        Http::assertNothingSent();
+        $this->assertSame(0, Schedule::count());
     }
 
     public function test_create_post_rejects_http_image_urls(): void
