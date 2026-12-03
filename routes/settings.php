@@ -38,6 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('settings/api-tokens', [ApiTokensController::class, 'edit'])->name('api-tokens.edit');
     Route::post('settings/api-tokens', [ApiTokensController::class, 'store'])->name('api-tokens.store');
     Route::delete('settings/api-tokens/{token}', [ApiTokensController::class, 'destroy'])->name('api-tokens.destroy');
+    Route::delete('settings/oauth-apps/{client}', [ApiTokensController::class, 'disconnect'])->name('api-tokens.disconnect');
 
     Route::get('settings/billing', [BillingController::class, 'edit'])->name('billing.edit');
     Route::post('settings/billing/subscribe', [BillingController::class, 'subscribe'])->name('billing.subscribe');

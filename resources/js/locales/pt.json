@@ -218,7 +218,7 @@
     },
     "apiTokens": {
       "title": "Tokens de API & MCP",
-      "description": "Crie tokens de acesso pessoal para conectar o Slidezz a clientes MCP como o Claude Code.",
+      "description": "Conecte o Slidezz ao Claude, ChatGPT, Claude Code, Cursor e outros clientes MCP.",
       "createdTitle": "Token criado",
       "createdHint": "Copie agora — por segurança, ele não será exibido novamente.",
       "copy": "Copiar",
@@ -234,7 +234,16 @@
       "revoke": "Revogar",
       "connectTitle": "Conectar pelo Claude Code",
       "connectHint": "Rode isto no terminal e depois peça pro Claude criar um carrossel ou agendar um post no Slidezz.",
-      "connectOtherHint": "Cursor, Windsurf e outros clientes MCP: coloque isto na configuração de MCP."
+      "connectOtherHint": "Cursor, Windsurf e outros clientes MCP: coloque isto na configuração de MCP.",
+      "connectorsTitle": "Claude e ChatGPT",
+      "connectorsHint": "Não precisa de token. Adicione esta URL como conector, entre no Slidezz e clique em Autorizar.",
+      "connectorsClaude": "Claude (web, desktop ou celular): Personalizar > Conectores > Adicionar conector personalizado, cole a URL.",
+      "connectorsChatgpt": "ChatGPT: Configurações > Apps > Configurações avançadas, ligue o Modo desenvolvedor e crie um app com esta URL e autenticação OAuth.",
+      "connectedTitle": "Apps conectados",
+      "connectedEmpty": "Nenhum app conectado ainda.",
+      "connectedAt": "Conectado {{when}}",
+      "disconnect": "Desconectar",
+      "tokensTitle": "Tokens pro Claude Code, Cursor e outros clientes"
     },
     "facebookPages": {
       "title": "Escolha suas Páginas do Facebook",

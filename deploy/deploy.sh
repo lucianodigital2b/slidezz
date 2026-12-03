@@ -44,6 +44,8 @@ npm run build --silent
 
 echo "==> artisan"
 $PHP artisan migrate --force
+# Chaves do OAuth (Passport) dos conectores MCP do claude.ai/ChatGPT: geradas 1x em storage/ (fora do git).
+[ -f storage/oauth-private.key ] || $PHP artisan passport:keys --no-interaction
 $PHP artisan optimize
 $PHP artisan queue:restart
 # Octane (FrankenPHP, slidezz-octane.service) mantém o app na memória: recarrega os workers.

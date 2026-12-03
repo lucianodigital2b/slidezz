@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Events\WebhookReceived;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -44,6 +45,20 @@ class AppServiceProvider extends ServiceProvider
             config('services.blog.editor_emails', []),
             true,
         ));
+
+        $this->configureOAuth();
+    }
+
+    /**
+     * OAuth (Passport) only backs the MCP connectors of claude.ai and ChatGPT:
+     * they register themselves at /oauth/register, the user approves them on
+     * the Slidezz consent screen and they call /mcp with the issued token.
+     */
+    protected function configureOAuth(): void
+    {
+        Passport::authorizationView('mcp.authorize');
+        Passport::tokensExpireIn(now()->addDays(30));
+        Passport::refreshTokensExpireIn(now()->addDays(180));
     }
 
     /**

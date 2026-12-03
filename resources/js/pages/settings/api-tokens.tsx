@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { Check, Copy, KeyRound, Plus, Trash2 } from 'lucide-react';
+import { Check, Copy, KeyRound, Plug, Plus, Trash2, Unplug } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ApiTokensController from '@/actions/App/Http/Controllers/Settings/ApiTokensController';
@@ -15,6 +15,12 @@ interface TokenRow {
     name: string;
     last_used_at: string | null;
     created_at: string;
+}
+
+interface ConnectedApp {
+    id: string;
+    name: string;
+    connected_at: string;
 }
 
 function CopyButton({ value, label }: { value: string; label: string }) {
@@ -40,10 +46,12 @@ function CopyButton({ value, label }: { value: string; label: string }) {
 
 export default function ApiTokens({
     tokens,
+    connectedApps,
     newToken,
     mcpUrl,
 }: {
     tokens: TokenRow[];
+    connectedApps: ConnectedApp[];
     newToken: string | null;
     mcpUrl: string;
 }) {
@@ -69,6 +77,66 @@ export default function ApiTokens({
                     title={t('settings.apiTokens.title')}
                     description={t('settings.apiTokens.description')}
                 />
+
+                {/* claude.ai / ChatGPT connectors (OAuth, no token) */}
+                <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+                    <div className="space-y-1">
+                        <p className="flex items-center gap-2 text-sm font-medium">
+                            <Plug className="h-4 w-4" />
+                            {t('settings.apiTokens.connectorsTitle')}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{t('settings.apiTokens.connectorsHint')}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <code className="flex-1 overflow-x-auto rounded-md border border-border bg-background px-3 py-2 font-mono text-xs">
+                            {mcpUrl}
+                        </code>
+                        <CopyButton value={mcpUrl} label={t('settings.apiTokens.copy')} />
+                    </div>
+                    <ul className="space-y-1 text-xs text-muted-foreground">
+                        <li>{t('settings.apiTokens.connectorsClaude')}</li>
+                        <li>{t('settings.apiTokens.connectorsChatgpt')}</li>
+                    </ul>
+
+                    <div className="space-y-2 pt-1">
+                        <p className="text-sm font-medium">{t('settings.apiTokens.connectedTitle')}</p>
+                        {connectedApps.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">{t('settings.apiTokens.connectedEmpty')}</p>
+                        ) : (
+                            <ul className="divide-y divide-border rounded-xl border border-border">
+                                {connectedApps.map((app) => (
+                                    <li key={app.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-medium">{app.name}</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {t('settings.apiTokens.connectedAt', { when: app.connected_at })}
+                                            </p>
+                                        </div>
+                                        <Form
+                                            {...ApiTokensController.disconnect.form({ client: app.id })}
+                                            options={{ preserveScroll: true }}
+                                        >
+                                            {({ processing }) => (
+                                                <Button
+                                                    type="submit"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    disabled={processing}
+                                                    className="text-muted-foreground hover:text-red-600"
+                                                >
+                                                    <Unplug className="h-4 w-4" />
+                                                    {t('settings.apiTokens.disconnect')}
+                                                </Button>
+                                            )}
+                                        </Form>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </div>
+
+                <p className="pt-2 text-sm font-medium">{t('settings.apiTokens.tokensTitle')}</p>
 
                 {/* One-time reveal of a freshly created token */}
                 {newToken && (
