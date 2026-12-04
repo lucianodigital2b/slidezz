@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import i18n from 'i18next';
 import {
     Calendar as CalendarIcon,
     ChevronLeft,
@@ -18,6 +19,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
     FacebookIcon,
@@ -177,6 +179,12 @@ const groupByPost = (items: ScheduleItem[]): PostGroup[] => {
     return [...groups.values()];
 };
 
+// Dates and times follow the app language, not the browser's.
+const appLocale = () => (i18n.language === 'en' ? 'en-US' : 'pt-BR');
+
+const capitalize = (text: string) =>
+    text.charAt(0).toUpperCase() + text.slice(1);
+
 const dateKey = (d: Date) => {
     const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -257,6 +265,7 @@ function PostChip({
     selectMode?: boolean;
     onToggleSelect?: (group: PostGroup) => void;
 }) {
+    const { t } = useTranslation();
     const status = groupStatus(group);
     const failed = group.members.filter((m) => m.status === 'failed');
     const providers = [
@@ -290,7 +299,7 @@ function PostChip({
 
                 onOpen(group);
             }}
-            className={`relative flex items-start gap-1.5 truncate rounded border p-1.5 text-xs shadow-sm hover:brightness-95 ${selectMode ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'} ${
+            className={`relative flex shrink-0 items-start gap-1.5 truncate rounded border p-1.5 text-xs shadow-sm hover:brightness-95 ${selectMode ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'} ${
                 status === 'published'
                     ? 'border-green-200 bg-green-50 text-green-800'
                     : status === 'inbox'
@@ -317,7 +326,7 @@ function PostChip({
                                 <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
                                 <div className="flex flex-col gap-1">
                                     <p className="font-semibold">
-                                        Publishing Failed
+                                        {t('schedule.publishFailed')}
                                     </p>
                                     {failed.map((m) => (
                                         <p
@@ -331,7 +340,7 @@ function PostChip({
                                                 </span>
                                             )}
                                             {m.error_log ||
-                                                'An unknown error occurred while publishing to the platform.'}
+                                                t('schedule.unknownError')}
                                         </p>
                                     ))}
                                 </div>
@@ -349,11 +358,8 @@ function PostChip({
                     className="truncate font-medium"
                     title={`${group.lead.content_project.title} · ${handles}`}
                 >
-                    {new Date(group.lead.publish_at).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                    })}{' '}
-                    - {group.lead.content_project.title}
+                    {formatTime(group.lead.publish_at)} -{' '}
+                    {group.lead.content_project.title}
                 </div>
                 {!compact && (
                     <div className="mt-1 flex flex-wrap gap-1">
@@ -414,11 +420,11 @@ function AccountPicker({
     disabled?: boolean;
     showSelectAll?: boolean;
 }) {
+    const { t } = useTranslation();
+
     if (accounts.length === 0) {
         return (
-            <p className="text-xs text-gray-500">
-                No accounts connected yet. Connect one in Settings.
-            </p>
+            <p className="text-xs text-gray-500">{t('schedule.noAccounts')}</p>
         );
     }
 
@@ -434,7 +440,9 @@ function AccountPicker({
                         onChange(allSelected ? [] : accounts.map((a) => a.id))
                     }
                 >
-                    {allSelected ? 'Clear' : 'Select all'}
+                    {allSelected
+                        ? t('schedule.clear')
+                        : t('schedule.selectAll')}
                 </button>
             )}
             <div className="flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border border-input p-1">
@@ -480,18 +488,18 @@ const dayLabel = (d: Date) => {
     const diff = Math.round((startOf(d) - startOf(new Date())) / 86_400_000);
 
     if (diff === 0) {
-        return 'Today';
+        return i18n.t('schedule.today');
     }
 
     if (diff === 1) {
-        return 'Tomorrow';
+        return i18n.t('schedule.tomorrow');
     }
 
     if (diff === -1) {
-        return 'Yesterday';
+        return i18n.t('schedule.yesterday');
     }
 
-    return d.toLocaleDateString([], {
+    return d.toLocaleDateString(appLocale(), {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -521,20 +529,18 @@ function byDay<T>(items: T[], dateOf: (item: T) => Date) {
 }
 
 const formatTime = (iso: string) =>
-    new Date(iso).toLocaleTimeString([], {
+    new Date(iso).toLocaleTimeString(appLocale(), {
         hour: '2-digit',
         minute: '2-digit',
     });
 
-const STATUS_PILL: Record<string, { label: string; className: string }> = {
-    pending: { label: 'Scheduled', className: 'bg-blue-50 text-blue-700' },
-    publishing: { label: 'Sending', className: 'bg-[#F4F6F7] text-[#1A2023]' },
-    failed: { label: 'Failed', className: 'bg-red-50 text-red-700' },
-    inbox: {
-        label: 'In TikTok inbox',
-        className: 'bg-amber-50 text-amber-700',
-    },
-    published: { label: 'Posted', className: 'bg-green-50 text-green-700' },
+// Labels live in schedule.status.<key>.
+const STATUS_PILL: Record<string, string> = {
+    pending: 'bg-blue-50 text-blue-700',
+    publishing: 'bg-[#F4F6F7] text-[#1A2023]',
+    failed: 'bg-red-50 text-red-700',
+    inbox: 'bg-amber-50 text-amber-700',
+    published: 'bg-green-50 text-green-700',
 };
 
 function Thumb({ src }: { src?: string }) {
@@ -551,11 +557,13 @@ function Thumb({ src }: { src?: string }) {
 }
 
 function DayHeader({ label, count }: { label: string; count: number }) {
+    const { t } = useTranslation();
+
     return (
         <div className="sticky top-0 z-10 flex items-center justify-between border-y border-gray-200 bg-gray-50 px-6 py-2">
             <span className="text-sm font-semibold text-gray-900">{label}</span>
             <span className="text-xs text-gray-500">
-                {count} {count === 1 ? 'post' : 'posts'}
+                {t('schedule.postCount', { count })}
             </span>
         </div>
     );
@@ -574,7 +582,9 @@ function PostRow({
     selectMode?: boolean;
     onToggleSelect?: (group: PostGroup) => void;
 }) {
-    const status = STATUS_PILL[groupStatus(group)] ?? STATUS_PILL.pending;
+    const { t } = useTranslation();
+    const statusKey =
+        groupStatus(group) in STATUS_PILL ? groupStatus(group) : 'pending';
     const failed = group.members.filter((m) => m.status === 'failed');
     const providers = [
         ...new Set(group.members.map((m) => m.social_account.provider)),
@@ -626,15 +636,14 @@ function PostRow({
                 </div>
                 {failed.length > 0 && (
                     <p className="mt-1 truncate text-xs text-red-600">
-                        {failed[0].error_log ||
-                            'An unknown error occurred while publishing to the platform.'}
+                        {failed[0].error_log || t('schedule.unknownError')}
                     </p>
                 )}
             </div>
             <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${status.className}`}
+                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_PILL[statusKey]}`}
             >
-                {status.label}
+                {t(`schedule.status.${statusKey}`)}
             </span>
             <span className="w-14 shrink-0 text-right text-sm text-gray-700 tabular-nums">
                 {formatTime(group.lead.publish_at)}
@@ -661,6 +670,9 @@ export default function Schedule({
     contentProjects = [],
     socialAccounts = [],
 }: Props) {
+    const { t, i18n: i18nInstance } = useTranslation();
+    // Recompute the date labels when the language changes.
+    const language = i18nInstance.language;
     const [view, setView] = useState<'calendar' | 'list'>('calendar');
     const [listTab, setListTab] = useState<'queue' | 'drafts' | 'sent'>(
         'queue',
@@ -845,7 +857,7 @@ export default function Schedule({
         onFinish: () => setBusy(false),
         onSuccess: () => onSuccess?.(),
         onError: (errs: Record<string, string>) => {
-            toast.error(Object.values(errs)[0] ?? 'Something went wrong.');
+            toast.error(Object.values(errs)[0] ?? t('schedule.somethingWrong'));
         },
     });
 
@@ -885,10 +897,7 @@ export default function Schedule({
             });
         const fail = (message?: string) => {
             settle();
-            toast.error(
-                message ??
-                    "Couldn't move the post. It's back at its original time.",
-            );
+            toast.error(message ?? t('schedule.moveFailed'));
         };
 
         setOptimisticTimes((current) => ({ ...current, [groupId]: iso }));
@@ -1019,9 +1028,7 @@ export default function Schedule({
         }
 
         if (when <= new Date()) {
-            toast.error(
-                'That time has already passed. Open the post to pick a later time.',
-            );
+            toast.error(t('schedule.timePassed'));
 
             return;
         }
@@ -1068,11 +1075,26 @@ export default function Schedule({
 
     const monthLabel = useMemo(
         () =>
-            rangeStartDate.toLocaleDateString('en-US', {
-                month: 'long',
-                year: 'numeric',
-            }),
-        [rangeStartDate],
+            capitalize(
+                rangeStartDate.toLocaleDateString(appLocale(), {
+                    month: 'long',
+                    year: 'numeric',
+                }),
+            ),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [rangeStartDate, language],
+    );
+
+    // Sunday-first short weekday names for the month header.
+    const weekdayNames = useMemo(
+        () =>
+            Array.from({ length: 7 }, (_, i) =>
+                new Date(2023, 0, 1 + i).toLocaleDateString(appLocale(), {
+                    weekday: 'short',
+                }),
+            ),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [language],
     );
 
     const weekLabel = useMemo(() => {
@@ -1083,23 +1105,28 @@ export default function Schedule({
             first.getMonth() === last.getMonth();
 
         if (sameMonthYear) {
-            return first.toLocaleDateString('en-US', {
-                month: 'long',
-                year: 'numeric',
-            });
+            return capitalize(
+                first.toLocaleDateString(appLocale(), {
+                    month: 'long',
+                    year: 'numeric',
+                }),
+            );
         }
 
-        const firstLabel = first.toLocaleDateString('en-US', {
-            month: 'short',
-        });
-        const lastLabel = last.toLocaleDateString('en-US', { month: 'short' });
+        const firstLabel = capitalize(
+            first.toLocaleDateString(appLocale(), { month: 'short' }),
+        );
+        const lastLabel = capitalize(
+            last.toLocaleDateString(appLocale(), { month: 'short' }),
+        );
 
         if (first.getFullYear() === last.getFullYear()) {
             return `${firstLabel} - ${lastLabel} ${last.getFullYear()}`;
         }
 
         return `${firstLabel} ${first.getFullYear()} - ${lastLabel} ${last.getFullYear()}`;
-    }, [weekDays]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [weekDays, language]);
 
     const navigate = (delta: number) => {
         if (calendarRange === 'week') {
@@ -1202,14 +1229,18 @@ export default function Schedule({
         const hasToday = weekDays.some((day) => dateKey(day) === todayKey);
         const topHour = hasToday ? Math.max(0, current.getHours() - 1) : 7;
 
-        if (weekScrollRef.current) {
-            weekScrollRef.current.scrollTop = topHour * 80;
+        const row = weekScrollRef.current?.querySelector<HTMLElement>(
+            `[data-hour="${topHour}"]`,
+        );
+
+        if (weekScrollRef.current && row) {
+            weekScrollRef.current.scrollTop = row.offsetTop;
         }
     }, [view, calendarRange, rangeStart, weekDays]);
 
     return (
         <>
-            <Head title="Agenda" />
+            <Head title={t('schedule.title')} />
 
             <div className="flex h-full min-h-screen flex-col bg-white font-sans text-gray-900">
                 {/* Top Navigation Bar */}
@@ -1219,7 +1250,7 @@ export default function Schedule({
                             <Grid className="h-4 w-4 text-gray-700" />
                         </div>
                         <h1 className="text-lg font-semibold text-gray-900">
-                            Agenda
+                            {t('schedule.title')}
                         </h1>
                     </div>
 
@@ -1241,27 +1272,32 @@ export default function Schedule({
                             }
                         >
                             <ListChecks className="mr-2 h-4 w-4" />
-                            {selectMode ? 'Done' : 'Select'}
+                            {selectMode
+                                ? t('schedule.done')
+                                : t('schedule.select')}
                         </Button>
                         <div className="flex rounded-lg border border-gray-200 bg-gray-50 p-1">
                             <button
                                 onClick={() => setView('list')}
                                 className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${view === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
                             >
-                                <List className="h-4 w-4" /> List
+                                <List className="h-4 w-4" />{' '}
+                                {t('schedule.list')}
                             </button>
                             <button
                                 onClick={() => setView('calendar')}
                                 className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${view === 'calendar' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
                             >
-                                <CalendarIcon className="h-4 w-4" /> Calendar
+                                <CalendarIcon className="h-4 w-4" />{' '}
+                                {t('schedule.calendar')}
                             </button>
                         </div>
                         <Button
                             className="ml-2 rounded-full bg-[#1A2023] text-white hover:bg-[#2A3438]"
                             onClick={() => setIsModalOpen(true)}
                         >
-                            <Plus className="mr-2 h-4 w-4" /> New Post
+                            <Plus className="mr-2 h-4 w-4" />{' '}
+                            {t('schedule.newPost')}
                         </Button>
                     </div>
                 </div>
@@ -1273,12 +1309,14 @@ export default function Schedule({
                             <div className="flex items-center gap-4">
                                 <div className="flex items-center gap-1">
                                     <button
+                                        aria-label={t('schedule.previous')}
                                         onClick={() => navigate(-1)}
                                         className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-100"
                                     >
                                         <ChevronLeft className="h-4 w-4" />
                                     </button>
                                     <button
+                                        aria-label={t('schedule.next')}
                                         onClick={() => navigate(1)}
                                         className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-100"
                                     >
@@ -1296,7 +1334,7 @@ export default function Schedule({
                                     onClick={goToday}
                                     className="rounded-md border border-gray-200 bg-white px-3 py-1 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
                                 >
-                                    Today
+                                    {t('schedule.today')}
                                 </button>
 
                                 <select
@@ -1308,8 +1346,12 @@ export default function Schedule({
                                     }
                                     className="flex cursor-pointer items-center gap-2 bg-transparent font-medium text-gray-500 transition-colors outline-none hover:text-gray-900"
                                 >
-                                    <option value="week">Week</option>
-                                    <option value="month">Month</option>
+                                    <option value="week">
+                                        {t('schedule.week')}
+                                    </option>
+                                    <option value="month">
+                                        {t('schedule.month')}
+                                    </option>
                                 </select>
                             </div>
 
@@ -1327,10 +1369,18 @@ export default function Schedule({
                                     }
                                     className="flex cursor-pointer items-center gap-2 bg-transparent font-medium text-gray-500 transition-colors outline-none hover:text-gray-900"
                                 >
-                                    <option value="all">All Posts</option>
-                                    <option value="drafts">Drafts</option>
-                                    <option value="scheduled">Scheduled</option>
-                                    <option value="sent">Sent</option>
+                                    <option value="all">
+                                        {t('schedule.filterAll')}
+                                    </option>
+                                    <option value="drafts">
+                                        {t('schedule.filterDrafts')}
+                                    </option>
+                                    <option value="scheduled">
+                                        {t('schedule.filterScheduled')}
+                                    </option>
+                                    <option value="sent">
+                                        {t('schedule.filterSent')}
+                                    </option>
                                 </select>
                             </div>
                         </div>
@@ -1341,15 +1391,7 @@ export default function Schedule({
                                 <>
                                     {/* Days Header */}
                                     <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50">
-                                        {[
-                                            'Sun',
-                                            'Mon',
-                                            'Tue',
-                                            'Wed',
-                                            'Thu',
-                                            'Fri',
-                                            'Sat',
-                                        ].map((day) => (
+                                        {weekdayNames.map((day) => (
                                             <div
                                                 key={day}
                                                 className="border-r border-gray-200 py-2 text-center text-xs font-semibold tracking-wider text-gray-500 uppercase last:border-r-0"
@@ -1360,7 +1402,7 @@ export default function Schedule({
                                     </div>
 
                                     {/* Calendar Grid */}
-                                    <div className="grid flex-1 grid-cols-7 grid-rows-6 gap-px overflow-y-auto bg-gray-200">
+                                    <div className="grid flex-1 grid-cols-7 grid-rows-[repeat(6,minmax(110px,auto))] gap-px overflow-y-auto bg-gray-200">
                                         {calendarCells.map((dayDate, index) => {
                                             const isTodayCell =
                                                 !!dayDate &&
@@ -1492,7 +1534,7 @@ export default function Schedule({
                                                                     <Plus className="h-4 w-4" />
                                                                 </button>
                                                             </div>
-                                                            <div className="no-scrollbar mt-1 flex flex-1 flex-col gap-2 overflow-y-auto pr-1 pb-1">
+                                                            <div className="mt-1 flex flex-col gap-1.5 pb-1">
                                                                 {dayGroups.map(
                                                                     (group) => (
                                                                         <PostChip
@@ -1554,11 +1596,14 @@ export default function Schedule({
                                                     }`}
                                                 >
                                                     <span className="text-sm">
-                                                        {day.toLocaleDateString(
-                                                            'en-US',
-                                                            {
-                                                                weekday: 'long',
-                                                            },
+                                                        {capitalize(
+                                                            day.toLocaleDateString(
+                                                                appLocale(),
+                                                                {
+                                                                    weekday:
+                                                                        'long',
+                                                                },
+                                                            ),
                                                         )}
                                                     </span>
                                                     <span className="ml-2 text-sm">
@@ -1572,24 +1617,31 @@ export default function Schedule({
                                     {/* Week view body */}
                                     <div
                                         ref={weekScrollRef}
-                                        className="max-h-[calc(100vh-16rem)] flex-1 overflow-y-auto"
+                                        className="relative max-h-[calc(100vh-16rem)] flex-1 overflow-y-auto"
                                     >
                                         {Array.from(
                                             { length: 24 },
                                             (_, hour) => {
-                                                const hourLabel = new Date(
-                                                    2000,
-                                                    0,
-                                                    1,
-                                                    hour,
-                                                ).toLocaleTimeString('en-US', {
-                                                    hour: 'numeric',
-                                                });
+                                                const hourLabel =
+                                                    appLocale() === 'en-US'
+                                                        ? new Date(
+                                                              2000,
+                                                              0,
+                                                              1,
+                                                              hour,
+                                                          ).toLocaleTimeString(
+                                                              'en-US',
+                                                              {
+                                                                  hour: 'numeric',
+                                                              },
+                                                          )
+                                                        : `${String(hour).padStart(2, '0')}:00`;
 
                                                 return (
                                                     <div
                                                         key={hour}
-                                                        className="flex h-20 border-b border-gray-100 last:border-b-0"
+                                                        data-hour={hour}
+                                                        className="flex min-h-20 border-b border-gray-100 last:border-b-0"
                                                     >
                                                         <div className="w-16 shrink-0 border-r border-gray-100 pt-0.5 pr-2 text-right text-[11px] text-gray-400">
                                                             {hourLabel}
@@ -1740,7 +1792,7 @@ export default function Schedule({
                                                                             : ''
                                                                     }`}
                                                                 >
-                                                                    <div className="no-scrollbar flex flex-1 flex-col gap-1 overflow-y-auto pr-1 pb-1">
+                                                                    <div className="flex flex-col gap-1 pr-5 pb-1">
                                                                         {cellGroups.map(
                                                                             (
                                                                                 group,
@@ -1804,8 +1856,8 @@ export default function Schedule({
                                                                                         today.getSeconds() /
                                                                                             60) /
                                                                                         60) *
-                                                                                    80
-                                                                                }px`,
+                                                                                    100
+                                                                                }%`,
                                                                             }}
                                                                         >
                                                                             <div className="absolute left-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-red-500" />
@@ -1833,7 +1885,7 @@ export default function Schedule({
                                     className={`-mb-3 border-b-2 pb-3 text-sm font-medium transition-colors ${listTab === 'queue' ? 'border-black text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
                                     onClick={() => setListTab('queue')}
                                 >
-                                    Queue{' '}
+                                    {t('schedule.queue')}{' '}
                                     <span className="ml-1.5 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
                                         {counts.queue}
                                     </span>
@@ -1842,7 +1894,7 @@ export default function Schedule({
                                     className={`-mb-3 border-b-2 pb-3 text-sm font-medium transition-colors ${listTab === 'drafts' ? 'border-black text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
                                     onClick={() => setListTab('drafts')}
                                 >
-                                    Drafts{' '}
+                                    {t('schedule.drafts')}{' '}
                                     <span className="ml-1.5 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
                                         {counts.drafts}
                                     </span>
@@ -1851,7 +1903,7 @@ export default function Schedule({
                                     className={`-mb-3 border-b-2 pb-3 text-sm font-medium transition-colors ${listTab === 'sent' ? 'border-black text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
                                     onClick={() => setListTab('sent')}
                                 >
-                                    Sent{' '}
+                                    {t('schedule.sent')}{' '}
                                     <span className="ml-1.5 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
                                         {counts.sent}
                                     </span>
@@ -1872,7 +1924,7 @@ export default function Schedule({
                                         className="cursor-pointer bg-transparent text-sm font-medium text-gray-500 transition-colors outline-none hover:text-gray-900"
                                     >
                                         <option value="all">
-                                            All accounts
+                                            {t('schedule.allAccounts')}
                                         </option>
                                         {socialAccounts.map((a) => (
                                             <option key={a.id} value={a.id}>
@@ -1934,7 +1986,7 @@ export default function Schedule({
                                                     {draft.title}
                                                 </p>
                                                 <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
-                                                    Draft
+                                                    {t('schedule.draft')}
                                                 </span>
                                                 <span className="w-14 shrink-0 text-right text-sm text-gray-700 tabular-nums">
                                                     {formatTime(
@@ -1987,23 +2039,23 @@ export default function Schedule({
 
                                     <h3 className="mb-2 text-base font-semibold text-gray-900">
                                         {listTab === 'sent'
-                                            ? 'Nothing sent yet'
+                                            ? t('schedule.emptySentTitle')
                                             : listTab === 'drafts'
-                                              ? 'No drafts'
-                                              : 'No posts scheduled'}
+                                              ? t('schedule.emptyDraftsTitle')
+                                              : t('schedule.emptyQueueTitle')}
                                     </h3>
                                     <p className="mb-6 text-sm text-gray-500">
                                         {listTab === 'sent'
-                                            ? 'Posts show up here once they go out'
-                                            : 'Schedule some posts and they will appear here'}
+                                            ? t('schedule.emptySentHint')
+                                            : t('schedule.emptyQueueHint')}
                                     </p>
 
                                     <Button
                                         className="rounded-full border border-[#1A2023]/25 bg-[#1A2023] font-semibold text-white shadow-sm hover:bg-[#2A3438]"
                                         onClick={() => setIsModalOpen(true)}
                                     >
-                                        <Plus className="mr-2 h-4 w-4" /> New
-                                        Post
+                                        <Plus className="mr-2 h-4 w-4" />{' '}
+                                        {t('schedule.newPost')}
                                     </Button>
                                 </div>
                             </div>
@@ -2015,20 +2067,22 @@ export default function Schedule({
             {selectMode && (
                 <div
                     role="toolbar"
-                    aria-label="Bulk actions"
+                    aria-label={t('schedule.bulkActions')}
                     className="fixed bottom-6 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-1 rounded-xl border bg-background p-1.5 shadow-lg"
                 >
                     <span className="px-3 text-sm font-medium tabular-nums">
                         {selected.length === 0
-                            ? 'Click posts to select'
-                            : `${selected.length} selected`}
+                            ? t('schedule.clickToSelect')
+                            : t('schedule.selectedCount', {
+                                  count: selected.length,
+                              })}
                     </span>
                     <div className="mx-1 h-5 w-px bg-gray-200" />
                     {bulkTimeOpen ? (
                         <div className="flex items-center gap-1">
                             <input
                                 type="time"
-                                aria-label="New time"
+                                aria-label={t('schedule.newTime')}
                                 value={bulkTime}
                                 autoFocus
                                 onChange={(e) => setBulkTime(e.target.value)}
@@ -2049,7 +2103,7 @@ export default function Schedule({
                                     submitBulk('time', { time: bulkTime })
                                 }
                             >
-                                Apply
+                                {t('schedule.apply')}
                             </Button>
                             <Button
                                 type="button"
@@ -2057,7 +2111,7 @@ export default function Schedule({
                                 size="sm"
                                 onClick={() => setBulkTimeOpen(false)}
                             >
-                                Cancel
+                                {t('schedule.cancel')}
                             </Button>
                         </div>
                     ) : (
@@ -2072,7 +2126,7 @@ export default function Schedule({
                             }}
                         >
                             <CalendarClock className="mr-1.5 h-4 w-4" />
-                            Change time
+                            {t('schedule.changeTime')}
                         </Button>
                     )}
                     <Button
@@ -2086,7 +2140,7 @@ export default function Schedule({
                         }}
                     >
                         <Users className="mr-1.5 h-4 w-4" />
-                        Change accounts
+                        {t('schedule.changeAccounts')}
                     </Button>
                     <Button
                         type="button"
@@ -2106,15 +2160,17 @@ export default function Schedule({
                     >
                         <Trash2 className="mr-1.5 h-4 w-4" />
                         {confirmBulkDelete
-                            ? `Delete ${selected.length}`
-                            : 'Delete'}
+                            ? t('schedule.deleteCount', {
+                                  count: selected.length,
+                              })
+                            : t('schedule.delete')}
                     </Button>
                     <div className="mx-1 h-5 w-px bg-gray-200" />
                     <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        aria-label="Leave select mode"
+                        aria-label={t('schedule.leaveSelect')}
                         onClick={clearBulk}
                     >
                         <X className="h-4 w-4" />
@@ -2125,12 +2181,13 @@ export default function Schedule({
             <Dialog open={bulkAccountsOpen} onOpenChange={setBulkAccountsOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Change accounts</DialogTitle>
+                        <DialogTitle>
+                            {t('schedule.changeAccounts')}
+                        </DialogTitle>
                         <DialogDescription>
-                            The {selected.length} selected{' '}
-                            {selected.length === 1 ? 'post' : 'posts'} will go
-                            out only on these accounts. Posts already published
-                            on some account are skipped.
+                            {t('schedule.changeAccountsDescription', {
+                                count: selected.length,
+                            })}
                         </DialogDescription>
                     </DialogHeader>
                     <AccountPicker
@@ -2146,7 +2203,7 @@ export default function Schedule({
                             disabled={busy}
                             onClick={() => setBulkAccountsOpen(false)}
                         >
-                            Cancel
+                            {t('schedule.cancel')}
                         </Button>
                         <Button
                             type="button"
@@ -2157,7 +2214,7 @@ export default function Schedule({
                                 })
                             }
                         >
-                            Apply
+                            {t('schedule.apply')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -2181,14 +2238,16 @@ export default function Schedule({
                                 <DialogDescription>
                                     {new Date(
                                         preview.lead.publish_at,
-                                    ).toLocaleString([], {
+                                    ).toLocaleString(appLocale(), {
                                         dateStyle: 'short',
                                         timeStyle: 'short',
                                     })}{' '}
                                     ·{' '}
                                     {preview.members.length === 1
-                                        ? `@${preview.lead.social_account.handle} · ${preview.lead.status}`
-                                        : `${preview.members.length} accounts`}
+                                        ? `@${preview.lead.social_account.handle} · ${t(`schedule.status.${groupStatus(preview)}`)}`
+                                        : t('schedule.accountsCount', {
+                                              count: preview.members.length,
+                                          })}
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 sm:-mx-10 sm:px-10">
@@ -2210,7 +2269,10 @@ export default function Schedule({
                                                 >
                                                     <img
                                                         src={src}
-                                                        alt={`Slide ${i + 1}`}
+                                                        alt={t(
+                                                            'schedule.slideAlt',
+                                                            { number: i + 1 },
+                                                        )}
                                                         className="h-auto w-full rounded-lg border border-gray-200"
                                                     />
                                                 </a>
@@ -2225,7 +2287,7 @@ export default function Schedule({
                                                 htmlFor="preview_caption"
                                                 className="text-sm font-medium"
                                             >
-                                                Caption
+                                                {t('schedule.caption')}
                                             </label>
                                             {previewCaption && (
                                                 <Button
@@ -2244,7 +2306,9 @@ export default function Schedule({
                                                     ) : (
                                                         <Copy className="mr-1.5 h-3.5 w-3.5" />
                                                     )}
-                                                    {copied ? 'Copied' : 'Copy'}
+                                                    {copied
+                                                        ? t('schedule.copied')
+                                                        : t('schedule.copy')}
                                                 </Button>
                                             )}
                                         </div>
@@ -2261,7 +2325,9 @@ export default function Schedule({
                                                             e.target.value,
                                                         )
                                                     }
-                                                    placeholder="No caption."
+                                                    placeholder={t(
+                                                        'schedule.noCaption',
+                                                    )}
                                                     className="min-h-36 resize-y text-sm leading-relaxed"
                                                 />
                                                 <p className="text-right text-xs text-gray-400 tabular-nums">
@@ -2272,7 +2338,8 @@ export default function Schedule({
                                         ) : (
                                             <pre className="min-h-36 overflow-y-auto rounded-md border border-input bg-gray-50 px-3 py-2 font-sans text-sm leading-relaxed whitespace-pre-wrap text-gray-800">
                                                 {preview.lead.content_project
-                                                    .caption || 'No caption.'}
+                                                    .caption ||
+                                                    t('schedule.noCaption')}
                                             </pre>
                                         )}
                                     </section>
@@ -2281,7 +2348,7 @@ export default function Schedule({
                                         <section className="flex flex-col gap-2">
                                             <div className="flex h-8 items-center justify-between">
                                                 <span className="text-sm font-medium">
-                                                    Accounts
+                                                    {t('schedule.accounts')}
                                                 </span>
                                                 {isEditable(preview) &&
                                                     previewAccountOptions.length >
@@ -2306,8 +2373,12 @@ export default function Schedule({
                                                             }
                                                         >
                                                             {allPreviewAccounts
-                                                                ? 'Clear'
-                                                                : 'Select all'}
+                                                                ? t(
+                                                                      'schedule.clear',
+                                                                  )
+                                                                : t(
+                                                                      'schedule.selectAll',
+                                                                  )}
                                                         </Button>
                                                     )}
                                             </div>
@@ -2362,38 +2433,23 @@ export default function Schedule({
                                                                     <span
                                                                         className={`ml-auto rounded-full px-2 py-0.5 text-xs ${isInTikTokInbox(m) ? 'bg-amber-50 text-amber-700' : m.status === 'published' ? 'bg-green-50 text-green-700' : m.status === 'failed' ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'}`}
                                                                     >
-                                                                        {isInTikTokInbox(
-                                                                            m,
-                                                                        )
-                                                                            ? 'in TikTok inbox'
-                                                                            : m.status}
+                                                                        {t(
+                                                                            `schedule.status.${isInTikTokInbox(m) ? 'inbox' : m.status}`,
+                                                                        )}
                                                                     </span>
                                                                 </div>
                                                                 {isInTikTokInbox(
                                                                     m,
                                                                 ) && (
                                                                     <p className="text-xs text-amber-700">
-                                                                        Not live
-                                                                        yet.
-                                                                        Open
-                                                                        TikTok
-                                                                        as @
-                                                                        {
-                                                                            m
-                                                                                .social_account
-                                                                                .handle
-                                                                        }
-                                                                        : the
-                                                                        draft is
-                                                                        in your
-                                                                        inbox
-                                                                        notifications.
-                                                                        Add a
-                                                                        sound
-                                                                        and the
-                                                                        caption,
-                                                                        then
-                                                                        post.
+                                                                        {t(
+                                                                            'schedule.inboxNotLive',
+                                                                            {
+                                                                                handle: m
+                                                                                    .social_account
+                                                                                    .handle,
+                                                                            },
+                                                                        )}
                                                                     </p>
                                                                 )}
                                                                 {m.error_log && (
@@ -2412,10 +2468,9 @@ export default function Schedule({
                                                 previewAccounts.length ===
                                                     0 && (
                                                     <p className="text-xs text-[#1A2023]">
-                                                        Pick at least one
-                                                        account to save. To
-                                                        cancel the post, delete
-                                                        it.
+                                                        {t(
+                                                            'schedule.pickOneAccount',
+                                                        )}
                                                     </p>
                                                 )}
                                             {isEditable(preview) &&
@@ -2445,10 +2500,14 @@ export default function Schedule({
 
                                         <p className="text-xs leading-relaxed text-gray-500">
                                             {isEditable(preview)
-                                                ? 'Drag a post to another day to move it. Hold Alt or Ctrl while dropping to duplicate.'
+                                                ? t('schedule.hintEditable')
                                                 : isMovable(preview)
-                                                  ? 'Some accounts already published this post: moving it only moves the pending or failed ones. Duplicate it to pick other accounts.'
-                                                  : `This post is ${groupStatus(preview) === 'inbox' ? 'already in the TikTok inbox' : groupStatus(preview)}, so it can only be duplicated.`}
+                                                  ? t(
+                                                        'schedule.hintPartlyPublished',
+                                                    )
+                                                  : t(
+                                                        `schedule.onlyDuplicate.${groupStatus(preview) === 'publishing' || groupStatus(preview) === 'inbox' ? groupStatus(preview) : 'published'}`,
+                                                    )}
                                         </p>
                                     </div>
                                 </div>
@@ -2479,8 +2538,8 @@ export default function Schedule({
                                     >
                                         <Trash2 className="mr-1.5 h-4 w-4" />
                                         {confirmDelete
-                                            ? 'Confirm delete'
-                                            : 'Delete'}
+                                            ? t('schedule.confirmDelete')
+                                            : t('schedule.delete')}
                                     </Button>
                                 )}
                                 <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -2488,7 +2547,7 @@ export default function Schedule({
                                         htmlFor="preview_publish_at"
                                         className="mr-1 text-sm text-gray-500"
                                     >
-                                        Publish at
+                                        {t('schedule.publishAt')}
                                     </label>
                                     <input
                                         type="datetime-local"
@@ -2513,7 +2572,7 @@ export default function Schedule({
                                         }
                                     >
                                         <Copy className="mr-1.5 h-4 w-4" />
-                                        Duplicate
+                                        {t('schedule.duplicate')}
                                     </Button>
                                     {isMovable(preview) && (
                                         <Button
@@ -2529,7 +2588,7 @@ export default function Schedule({
                                             onClick={() => savePreview(preview)}
                                         >
                                             <CalendarClock className="mr-1.5 h-4 w-4" />
-                                            Save changes
+                                            {t('schedule.saveChanges')}
                                         </Button>
                                     )}
                                 </div>
@@ -2543,10 +2602,11 @@ export default function Schedule({
                 <DialogContent className="sm:max-w-[425px]">
                     <form onSubmit={handleSubmit}>
                         <DialogHeader>
-                            <DialogTitle>Schedule New Post</DialogTitle>
+                            <DialogTitle>
+                                {t('schedule.newPostTitle')}
+                            </DialogTitle>
                             <DialogDescription>
-                                Select a post from your library and the accounts
-                                it goes out to.
+                                {t('schedule.newPostDescription')}
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-4">
@@ -2555,7 +2615,7 @@ export default function Schedule({
                                     htmlFor="content_project"
                                     className="text-sm font-medium"
                                 >
-                                    Content Project
+                                    {t('schedule.contentProject')}
                                 </label>
                                 <select
                                     id="content_project"
@@ -2570,7 +2630,7 @@ export default function Schedule({
                                     required
                                 >
                                     <option value="" disabled>
-                                        Select a project
+                                        {t('schedule.selectProject')}
                                     </option>
                                     {contentProjects.map((project) => (
                                         <option
@@ -2590,7 +2650,7 @@ export default function Schedule({
 
                             <div className="flex flex-col gap-2">
                                 <span className="text-sm font-medium">
-                                    Social Accounts
+                                    {t('schedule.socialAccounts')}
                                 </span>
                                 <AccountPicker
                                     accounts={socialAccounts}
@@ -2611,7 +2671,7 @@ export default function Schedule({
                                     htmlFor="publish_at"
                                     className="text-sm font-medium"
                                 >
-                                    Publish Date & Time
+                                    {t('schedule.publishDateTime')}
                                 </label>
                                 <input
                                     type="datetime-local"
@@ -2637,7 +2697,7 @@ export default function Schedule({
                                 variant="outline"
                                 onClick={() => setIsModalOpen(false)}
                             >
-                                Cancel
+                                {t('schedule.cancel')}
                             </Button>
                             <Button
                                 type="submit"
@@ -2648,10 +2708,13 @@ export default function Schedule({
                                 className="rounded-full bg-[#1A2023] text-white hover:bg-[#2A3438]"
                             >
                                 {processing
-                                    ? 'Scheduling...'
+                                    ? t('schedule.scheduling')
                                     : data.social_account_ids.length > 1
-                                      ? `Schedule to ${data.social_account_ids.length} accounts`
-                                      : 'Schedule Post'}
+                                      ? t('schedule.scheduleToAccounts', {
+                                            count: data.social_account_ids
+                                                .length,
+                                        })
+                                      : t('schedule.schedulePost')}
                             </Button>
                         </DialogFooter>
                     </form>
