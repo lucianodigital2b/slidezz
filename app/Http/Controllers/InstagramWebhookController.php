@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\SyncPostAnalytics;
 use App\Models\Schedule;
 use App\Models\SocialAccount;
+use App\Services\Social\Instagram\CommentAutoReplier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -113,7 +114,8 @@ class InstagramWebhookController extends Controller
 
     /**
      * A new comment changes a post's engagement, so refresh that post's analytics
-     * when the comment maps to one of this account's published schedules.
+     * when the comment maps to one of this account's published schedules, and
+     * answer it when it matches one of the account's comment-to-DM rules.
      *
      * @param  array<string, mixed>  $value
      * @param  array<string, mixed>  $context
@@ -136,6 +138,12 @@ class InstagramWebhookController extends Controller
 
         if ($schedule) {
             SyncPostAnalytics::dispatch($schedule);
+        }
+
+        try {
+            app(CommentAutoReplier::class)->handle($account, $value);
+        } catch (\Throwable $exception) {
+            Log::error('Instagram webhook: comment auto-reply failed', $context + ['error' => $exception->getMessage()]);
         }
     }
 

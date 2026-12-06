@@ -129,6 +129,46 @@ class InstagramSdk
         ));
     }
 
+    /**
+     * Private reply: a DM to the person who left the comment. Meta allows one
+     * per comment, up to 7 days after it was made
+     * (instagram_business_manage_messages).
+     */
+    public function sendPrivateReply(string $accessToken, string $igUserId, string $commentId, string $text): string
+    {
+        $response = $this->post($accessToken, "/{$igUserId}/messages", [
+            'recipient' => ['comment_id' => $commentId],
+            'message' => ['text' => $text],
+        ]);
+
+        return (string) ($response['message_id'] ?? '');
+    }
+
+    /**
+     * Public reply under the comment (instagram_business_manage_comments).
+     */
+    public function replyToComment(string $accessToken, string $commentId, string $text): string
+    {
+        $response = $this->post($accessToken, "/{$commentId}/replies", ['message' => $text]);
+
+        return $this->extractId($response, 'comment reply');
+    }
+
+    /**
+     * Turn on webhook delivery for this account. The app-level subscription in
+     * the Meta dashboard is not enough: each account must subscribe too.
+     *
+     * @param  list<string>  $fields
+     */
+    public function subscribeToWebhooks(string $accessToken, string $igUserId, array $fields): bool
+    {
+        $response = $this->post($accessToken, "/{$igUserId}/subscribed_apps", [
+            'subscribed_fields' => implode(',', $fields),
+        ]);
+
+        return (bool) ($response['success'] ?? false);
+    }
+
     private function get(string $accessToken, string $path, array $query = []): array
     {
         $url = $this->url($path);

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Bot, CalendarDays, Clapperboard, FileText, Images, Layers, LineChart, MessageCircle, Microscope, Music2, Radar, Rocket, ScanSearch, ScrollText, Settings, Smartphone, Sparkles, Zap } from 'lucide-react';
+import { Bot, CalendarDays, Clapperboard, FileText, Images, Layers, LineChart, MessageCircle, MessageSquareReply, Microscope, Music2, Radar, Rocket, ScanSearch, ScrollText, Settings, Smartphone, Sparkles, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AppLogo from '@/components/app-logo';
 import { NavUser } from '@/components/nav-user';
@@ -20,7 +20,7 @@ import { edit as billingEdit } from '@/routes/billing';
 export function AppSidebar() {
     const { isCurrentUrl } = useCurrentUrl();
     const { t } = useTranslation();
-    const { auth, igEnabled, canPost, tiktokEnabled } = usePage().props;
+    const { auth, igEnabled, canPost, tiktokEnabled, autoReplyEnabled } = usePage().props;
 
     const navItems = [
         { title: t('sidebar.agent'), href: '/agent', icon: Bot },
@@ -37,6 +37,7 @@ export function AppSidebar() {
         { title: t('sidebar.ugc'), href: '/ugc', icon: Radar },
         { title: t('sidebar.tiktok'), href: '/tiktok/create', icon: Music2 },
         ...(tiktokEnabled ? [{ title: t('sidebar.automations'), href: '/automations', icon: Zap }] : []),
+        ...(autoReplyEnabled ? [{ title: t('sidebar.autoReplies'), href: '/auto-replies', icon: MessageSquareReply }] : []),
         { title: t('sidebar.mediaLibrary'), href: '/media-library', icon: Images },
         { title: t('sidebar.slideshowEditor'), href: '/slideshow-editor', icon: Layers },
         { title: t('sidebar.videos'), href: '/videos', icon: Clapperboard },

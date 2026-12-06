@@ -92,6 +92,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Comment-to-DM rules ("comment LINK and get it in your DM") need
+     * instagram_business_manage_comments and instagram_business_manage_messages,
+     * which have no advanced access yet: INSTAGRAM_FEATURE_USER_IDS only.
+     */
+    public function canUseInstagramAutoReply(): bool
+    {
+        return $this->featureUserIds('services.instagram.feature_user_ids')->contains($this->id);
+    }
+
+    /**
      * TikTok stays behind the per-user `can_post` flag while the TikTok app
      * is still in sandbox (production review not passed).
      */

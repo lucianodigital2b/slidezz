@@ -66,6 +66,14 @@ class InstagramPublisher implements SocialPublisher
             $scopes[] = 'instagram_business_manage_insights';
         }
 
+        // Comment-to-DM (CommentReplyRule): read comments, reply to them and
+        // send the private reply. Testers only until Meta App Review passes
+        // (see User::canUseInstagramAutoReply).
+        if (auth()->user()?->canUseInstagramAutoReply()) {
+            $scopes[] = 'instagram_business_manage_comments';
+            $scopes[] = 'instagram_business_manage_messages';
+        }
+
         // No force_reauth: it sends the user through Instagram's login/account
         // picker, which re-encodes the URL and turns the scope comma into a
         // literal "%2c" ("Invalid scope: instagram_business_basic%2c...").
@@ -88,6 +96,24 @@ class InstagramPublisher implements SocialPublisher
         ]);
 
         return $url;
+    }
+
+    /**
+     * Have Meta deliver this account's comments to /webhooks/instagram (needed
+     * by the comment-to-DM rules). Safe to call again: it only re-subscribes.
+     */
+    public function subscribeToWebhooks(SocialAccount $account): bool
+    {
+        try {
+            $subscribed = $this->sdk->subscribeToWebhooks($account->access_token, (string) $account->provider_id, ['comments', 'messages']);
+            Log::info('[Instagram] Webhook subscription', ['social_account_id' => $account->id, 'subscribed' => $subscribed]);
+
+            return $subscribed;
+        } catch (\Throwable $exception) {
+            Log::warning('[Instagram] Webhook subscription failed', ['social_account_id' => $account->id, 'error' => $exception->getMessage()]);
+
+            return false;
+        }
     }
 
     public function handleCallback(array $data): SocialAccount
@@ -187,6 +213,10 @@ class InstagramPublisher implements SocialPublisher
         );
 
         Log::info('[Instagram] SocialAccount saved', ['social_account_id' => $account->id, 'handle' => $account->handle, 'workspace_id' => $workspaceId]);
+
+        if (auth()->user()?->canUseInstagramAutoReply()) {
+            $this->subscribeToWebhooks($account);
+        }
 
         return $account;
     }

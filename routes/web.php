@@ -8,6 +8,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CarouselGenerationController;
 use App\Http\Controllers\CarouselWizardController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CommentReplyRuleController;
 use App\Http\Controllers\CreditController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HookCsvController;
@@ -140,6 +141,15 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class])->group(
             ->middleware('throttle:10,1')
             ->name('automations.run');
     });
+    // Comment-to-DM rules on Instagram: testers only until Meta approves
+    // instagram_business_manage_comments + instagram_business_manage_messages.
+    Route::middleware(EnsureCanPost::class.':instagram-auto-reply')->group(function () {
+        Route::get('auto-replies', [CommentReplyRuleController::class, 'index'])->name('auto-replies');
+        Route::post('auto-replies', [CommentReplyRuleController::class, 'store'])->name('auto-replies.store');
+        Route::put('auto-replies/{commentReplyRule}', [CommentReplyRuleController::class, 'update'])->name('auto-replies.update');
+        Route::delete('auto-replies/{commentReplyRule}', [CommentReplyRuleController::class, 'destroy'])->name('auto-replies.destroy');
+    });
+
     Route::get('media-library', [MediaLibraryController::class, 'index'])->name('media-library');
     Route::post('media-library', [MediaLibraryController::class, 'store'])->name('media-library.store');
     Route::post('media-library/import', [MediaLibraryController::class, 'import'])

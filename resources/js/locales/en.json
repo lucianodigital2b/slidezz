@@ -761,7 +761,8 @@
     "upgrade": "Upgrade",
     "appScreenshots": "Store screenshots",
     "videos": "Videos",
-    "agent": "Agent"
+    "agent": "Agent",
+    "autoReplies": "Comment to DM"
   },
   "generate": {
     "pageTitle": "Generate Ideas",
@@ -1565,6 +1566,53 @@
     "history": {
       "title": "History",
       "empty": "No breakdowns yet."
+    }
+  },
+  "autoReplies": {
+    "title": "Comment to DM",
+    "subtitle": "When someone comments the keyword on an Instagram post, Slidezz sends your message to their DMs right away.",
+    "newRule": "New rule",
+    "empty": "No rules yet. Create one and ask in your posts: \"comment LINK and I'll send it\".",
+    "noAccounts": "Connect an Instagram account in Settings to create rules.",
+    "active": "Active",
+    "paused": "Paused",
+    "allPosts": "All posts",
+    "onePost": "One post",
+    "anyComment": "Any comment",
+    "sent": "{{count}} DMs sent",
+    "failed": "{{count}} failed",
+    "pause": "Pause",
+    "resume": "Activate",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete this rule?",
+    "recent": "Latest answered comments",
+    "recentEmpty": "No comments answered yet.",
+    "status": {
+      "pending": "Sending",
+      "sent": "DM sent",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    },
+    "dialog": {
+      "createTitle": "New rule",
+      "editTitle": "Edit rule",
+      "description": "Meta allows 1 DM per comment, up to 7 days after it. If the person replies, you have 24 h to keep the conversation going.",
+      "name": "Name",
+      "namePlaceholder": "E-book link",
+      "account": "Instagram account",
+      "post": "Which post",
+      "noPosts": "Posts show up here after the next Analytics sync.",
+      "keywords": "Keywords (comma separated)",
+      "keywordsPlaceholder": "link, want, me",
+      "keywordsHint": "Blank = answers any comment. Case and accents are ignored.",
+      "dmMessage": "DM message",
+      "dmPlaceholder": "Hi! Here is the link you asked for: https://...",
+      "publicReply": "Public reply to the comment (optional)",
+      "publicReplyPlaceholder": "Sent it to your DMs!",
+      "cancel": "Cancel",
+      "create": "Create rule",
+      "save": "Save"
     }
   }
 }

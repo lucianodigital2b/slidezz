@@ -315,7 +315,8 @@
     "upgrade": "Fazer upgrade",
     "appScreenshots": "Fotos da loja",
     "videos": "Vídeos",
-    "agent": "Agente"
+    "agent": "Agente",
+    "autoReplies": "Comentou → DM"
   },
   "generate": {
     "pageTitle": "Gerar Ideias",
@@ -1535,6 +1536,53 @@
     "history": {
       "title": "Histórico",
       "empty": "Nenhum breakdown ainda."
+    }
+  },
+  "autoReplies": {
+    "title": "Comentou, recebeu na DM",
+    "subtitle": "Quando alguém comenta a palavra-chave num post do Instagram, o Slidezz manda a mensagem na DM da pessoa na hora.",
+    "newRule": "Nova regra",
+    "empty": "Nenhuma regra ainda. Crie a primeira e peça nos seus posts: \"comenta LINK que eu te mando\".",
+    "noAccounts": "Conecte uma conta do Instagram em Configurações pra criar regras.",
+    "active": "Ativa",
+    "paused": "Pausada",
+    "allPosts": "Todos os posts",
+    "onePost": "Um post",
+    "anyComment": "Qualquer comentário",
+    "sent": "{{count}} DMs enviadas",
+    "failed": "{{count}} falharam",
+    "pause": "Pausar",
+    "resume": "Ativar",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "confirmDelete": "Excluir esta regra?",
+    "recent": "Últimos comentários respondidos",
+    "recentEmpty": "Nenhum comentário respondido ainda.",
+    "status": {
+      "pending": "Enviando",
+      "sent": "DM enviada",
+      "failed": "Falhou",
+      "skipped": "Ignorado"
+    },
+    "dialog": {
+      "createTitle": "Nova regra",
+      "editTitle": "Editar regra",
+      "description": "A Meta deixa mandar 1 DM por comentário, até 7 dias depois dele. Se a pessoa responder, você tem 24 h pra continuar a conversa.",
+      "name": "Nome",
+      "namePlaceholder": "Link do e-book",
+      "account": "Conta do Instagram",
+      "post": "Em qual post",
+      "noPosts": "Os posts aparecem aqui depois da próxima sincronização do Analytics.",
+      "keywords": "Palavras-chave (separadas por vírgula)",
+      "keywordsPlaceholder": "link, quero, eu",
+      "keywordsHint": "Em branco = responde qualquer comentário. Não diferencia maiúscula nem acento.",
+      "dmMessage": "Mensagem da DM",
+      "dmPlaceholder": "Oi! Aqui está o link que você pediu: https://...",
+      "publicReply": "Resposta pública no comentário (opcional)",
+      "publicReplyPlaceholder": "Te mandei na DM!",
+      "cancel": "Cancelar",
+      "create": "Criar regra",
+      "save": "Salvar"
     }
   }
 }

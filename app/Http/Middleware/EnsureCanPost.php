@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Gates social-posting routes (see User::canPost). With the `tiktok`
  * argument (EnsureCanPost::class.':tiktok') it checks User::canUseTikTok,
- * which still needs the per-user `can_post` flag. Generating and downloading
+ * which still needs the per-user `can_post` flag; with `instagram-auto-reply`
+ * it checks User::canUseInstagramAutoReply. Generating and downloading
  * stay open to everyone.
  */
 class EnsureCanPost
@@ -22,7 +23,11 @@ class EnsureCanPost
     public function handle(Request $request, Closure $next, ?string $network = null): Response
     {
         $user = $request->user();
-        $allowed = $network === 'tiktok' ? $user?->canUseTikTok() : $user?->canPost();
+        $allowed = match ($network) {
+            'tiktok' => $user?->canUseTikTok(),
+            'instagram-auto-reply' => $user?->canUseInstagramAutoReply(),
+            default => $user?->canPost(),
+        };
 
         if (! $allowed) {
             if ($request->expectsJson()) {
