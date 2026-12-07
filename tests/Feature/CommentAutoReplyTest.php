@@ -269,6 +269,12 @@ class CommentAutoReplyTest extends TestCase
     {
         $user = User::factory()->create(['onboarding_completed_at' => now()]);
         config(['services.instagram.feature_user_ids' => (string) $user->id]);
+        // CI has no Instagram app in its env; the publisher needs one to build.
+        config([
+            'services.instagram.client_id' => 'test-app-id',
+            'services.instagram.client_secret' => 'test-app-secret',
+            'services.instagram.redirect' => 'https://slidezz.test/auth/instagram/callback',
+        ]);
         $workspace = Workspace::factory()->create(['owner_id' => $user->id]);
         $account = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'provider' => 'instagram']);
 
