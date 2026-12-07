@@ -151,12 +151,15 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class])->group(
         Route::delete('auto-replies/{commentReplyRule}', [CommentReplyRuleController::class, 'destroy'])->name('auto-replies.destroy');
     });
 
-    Route::get('media-library', [MediaLibraryController::class, 'index'])->name('media-library');
-    Route::post('media-library', [MediaLibraryController::class, 'store'])->name('media-library.store');
-    Route::post('media-library/import', [MediaLibraryController::class, 'import'])
-        ->middleware('throttle:10,1')
-        ->name('media-library.import');
-    Route::delete('media-library/{mediaLibraryItem}', [MediaLibraryController::class, 'destroy'])->name('media-library.destroy');
+    // Media library: internal only for now.
+    Route::middleware(EnsureInternalUser::class)->group(function () {
+        Route::get('media-library', [MediaLibraryController::class, 'index'])->name('media-library');
+        Route::post('media-library', [MediaLibraryController::class, 'store'])->name('media-library.store');
+        Route::post('media-library/import', [MediaLibraryController::class, 'import'])
+            ->middleware('throttle:10,1')
+            ->name('media-library.import');
+        Route::delete('media-library/{mediaLibraryItem}', [MediaLibraryController::class, 'destroy'])->name('media-library.destroy');
+    });
 
     Route::post('hooks/csv', [HookCsvController::class, 'store'])
         ->middleware('throttle:10,1')

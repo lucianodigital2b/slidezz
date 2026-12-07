@@ -15,7 +15,7 @@ class InternalToolsGateTest extends TestCase
      */
     private function internalPages(): array
     {
-        return ['/analytics', '/reports', '/ugc', '/app-screenshots/create'];
+        return ['/analytics', '/reports', '/ugc', '/app-screenshots/create', '/media-library'];
     }
 
     public function test_internal_tools_answer_404_to_the_public(): void

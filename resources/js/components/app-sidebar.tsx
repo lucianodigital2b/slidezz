@@ -43,7 +43,7 @@ export function AppSidebar() {
         { title: t('sidebar.tiktok'), href: '/tiktok/create', icon: Music2 },
         ...(tiktokEnabled ? [{ title: t('sidebar.automations'), href: '/automations', icon: Zap }] : []),
         ...(autoReplyEnabled ? [{ title: t('sidebar.autoReplies'), href: '/auto-replies', icon: MessageSquareReply }] : []),
-        { title: t('sidebar.mediaLibrary'), href: '/media-library', icon: Images },
+        ...(internalTools ? [{ title: t('sidebar.mediaLibrary'), href: '/media-library', icon: Images }] : []),
         { title: t('sidebar.slideshowEditor'), href: '/slideshow-editor', icon: Layers },
         { title: t('sidebar.videos'), href: '/videos', icon: Clapperboard },
         { title: t('sidebar.videoScripts'), href: '/video-scripts', icon: ScrollText },

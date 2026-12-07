@@ -14,10 +14,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\GrantsInternalTools;
 use Tests\TestCase;
 
 class MediaLibraryTest extends TestCase
 {
+    use GrantsInternalTools;
     use RefreshDatabase;
 
     private Workspace $workspace;
@@ -27,6 +29,7 @@ class MediaLibraryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->grantInternalTools();
 
         config(['filesystems.media_disk' => 'public']);
         Storage::fake('public');
