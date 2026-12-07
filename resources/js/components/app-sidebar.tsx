@@ -30,9 +30,13 @@ export function AppSidebar() {
         ...(igEnabled && canPost
             ? [
                   { title: t('sidebar.schedule'), href: '/schedule', icon: CalendarDays },
-                  // Analytics stays internal until the Meta insights permissions pass review.
-                  ...(internalTools ? [{ title: t('sidebar.analytics'), href: '/analytics', icon: LineChart }] : []),
-                  { title: t('sidebar.reports'), href: '/reports', icon: FileText },
+                  // Analytics and Reports stay internal until the Meta insights permissions pass review.
+                  ...(internalTools
+                      ? [
+                            { title: t('sidebar.analytics'), href: '/analytics', icon: LineChart },
+                            { title: t('sidebar.reports'), href: '/reports', icon: FileText },
+                        ]
+                      : []),
               ]
             : []),
         ...(internalTools ? [{ title: t('sidebar.ugc'), href: '/ugc', icon: Radar }] : []),

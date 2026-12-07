@@ -10,11 +10,20 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\LaravelPdf\Facades\Pdf;
+use Tests\Concerns\GrantsInternalTools;
 use Tests\TestCase;
 
 class ReportControllerTest extends TestCase
 {
+    use GrantsInternalTools;
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->grantInternalTools();
+    }
 
     public function test_unauthenticated_user_is_redirected(): void
     {

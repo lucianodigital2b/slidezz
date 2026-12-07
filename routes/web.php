@@ -260,11 +260,11 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class])->group(
         Route::middleware(EnsureInternalUser::class)->group(function () {
             Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics');
             Route::post('analytics/sync', [AnalyticsController::class, 'sync'])->name('analytics.sync');
-        });
 
-        // Metricool-style client reports: on-screen preview + white-label PDF.
-        Route::get('reports', [ReportController::class, 'index'])->name('reports');
-        Route::get('reports/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+            // Metricool-style client reports: on-screen preview + white-label PDF.
+            Route::get('reports', [ReportController::class, 'index'])->name('reports');
+            Route::get('reports/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+        });
     });
 
     // UGC campaign tracker: public-link video tracking, creator payouts, charts. Internal tool.
