@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Check,
@@ -113,6 +113,7 @@ function OptionChip<T extends string | number>({
 
 export default function PostComposer({ defaultTemplate }: { defaultTemplate?: string | null }) {
     const { t, i18n } = useTranslation();
+    const { internalTools } = usePage().props;
     const initialTemplate: string =
         defaultTemplate && (TEMPLATE_IDS as readonly string[]).includes(defaultTemplate)
             ? defaultTemplate
@@ -529,13 +530,15 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
                     <PenLine className="size-3.5" />
                     {t('dashboard.actions.scratch.button')}
                 </Link>
-                <Link
-                    href="/app-screenshots/create"
-                    className="inline-flex items-center gap-1.5 transition-colors hover:text-[#1A1A1A]"
-                >
-                    <Smartphone className="size-3.5" />
-                    {t('dashboard.actions.appScreenshots.button')}
-                </Link>
+                {internalTools && (
+                    <Link
+                        href="/app-screenshots/create"
+                        className="inline-flex items-center gap-1.5 transition-colors hover:text-[#1A1A1A]"
+                    >
+                        <Smartphone className="size-3.5" />
+                        {t('dashboard.actions.appScreenshots.button')}
+                    </Link>
+                )}
             </div>
         </div>
     );

@@ -8,11 +8,20 @@ use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Prism\Prism\Facades\Prism;
 use Prism\Prism\Testing\TextResponseFake;
+use Tests\Concerns\GrantsInternalTools;
 use Tests\TestCase;
 
 class AppScreenshotControllerTest extends TestCase
 {
+    use GrantsInternalTools;
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->grantInternalTools();
+    }
 
     private function authenticatedUser(bool $premium = true): User
     {

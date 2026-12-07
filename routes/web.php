@@ -29,6 +29,7 @@ use App\Http\Controllers\VideoProjectController;
 use App\Http\Controllers\VideoScriptController;
 use App\Http\Controllers\ViralBreakdownController;
 use App\Http\Middleware\EnsureCanPost;
+use App\Http\Middleware\EnsureInternalUser;
 use App\Http\Middleware\EnsureOnboardingComplete;
 use App\Http\Middleware\RedirectBasedOnCountry;
 use App\Models\SlideProject;
@@ -255,28 +256,33 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class])->group(
     });
 
     Route::middleware(EnsureCanPost::class)->group(function () {
-        Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics');
-        Route::post('analytics/sync', [AnalyticsController::class, 'sync'])->name('analytics.sync');
+        // Internal until the Meta insights permissions pass App Review.
+        Route::middleware(EnsureInternalUser::class)->group(function () {
+            Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics');
+            Route::post('analytics/sync', [AnalyticsController::class, 'sync'])->name('analytics.sync');
+        });
 
         // Metricool-style client reports: on-screen preview + white-label PDF.
         Route::get('reports', [ReportController::class, 'index'])->name('reports');
         Route::get('reports/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
     });
 
-    // UGC campaign tracker: public-link video tracking, creator payouts, charts.
-    Route::get('ugc', [UgcCampaignController::class, 'index'])->name('ugc.index');
-    Route::post('ugc', [UgcCampaignController::class, 'store'])->name('ugc.store');
-    Route::get('ugc/{campaign}', [UgcCampaignController::class, 'show'])->name('ugc.show');
-    Route::put('ugc/{campaign}', [UgcCampaignController::class, 'update'])->name('ugc.update');
-    Route::delete('ugc/{campaign}', [UgcCampaignController::class, 'destroy'])->name('ugc.destroy');
-    Route::post('ugc/{campaign}/videos', [UgcCampaignController::class, 'addVideo'])
-        ->middleware('throttle:30,1')->name('ugc.videos.add');
-    Route::post('ugc/videos/{video}/sync', [UgcCampaignController::class, 'syncVideo'])
-        ->middleware('throttle:60,1')->name('ugc.videos.sync');
-    Route::patch('ugc/videos/{video}', [UgcCampaignController::class, 'updateVideo'])->name('ugc.videos.update');
-    Route::delete('ugc/videos/{video}', [UgcCampaignController::class, 'destroyVideo'])->name('ugc.videos.destroy');
-    Route::post('ugc/creators', [UgcCampaignController::class, 'storeCreator'])->name('ugc.creators.store');
-    Route::post('ugc/{campaign}/payouts', [UgcCampaignController::class, 'payCreator'])->name('ugc.payouts.pay');
+    // UGC campaign tracker: public-link video tracking, creator payouts, charts. Internal tool.
+    Route::middleware(EnsureInternalUser::class)->group(function () {
+        Route::get('ugc', [UgcCampaignController::class, 'index'])->name('ugc.index');
+        Route::post('ugc', [UgcCampaignController::class, 'store'])->name('ugc.store');
+        Route::get('ugc/{campaign}', [UgcCampaignController::class, 'show'])->name('ugc.show');
+        Route::put('ugc/{campaign}', [UgcCampaignController::class, 'update'])->name('ugc.update');
+        Route::delete('ugc/{campaign}', [UgcCampaignController::class, 'destroy'])->name('ugc.destroy');
+        Route::post('ugc/{campaign}/videos', [UgcCampaignController::class, 'addVideo'])
+            ->middleware('throttle:30,1')->name('ugc.videos.add');
+        Route::post('ugc/videos/{video}/sync', [UgcCampaignController::class, 'syncVideo'])
+            ->middleware('throttle:60,1')->name('ugc.videos.sync');
+        Route::patch('ugc/videos/{video}', [UgcCampaignController::class, 'updateVideo'])->name('ugc.videos.update');
+        Route::delete('ugc/videos/{video}', [UgcCampaignController::class, 'destroyVideo'])->name('ugc.videos.destroy');
+        Route::post('ugc/creators', [UgcCampaignController::class, 'storeCreator'])->name('ugc.creators.store');
+        Route::post('ugc/{campaign}/payouts', [UgcCampaignController::class, 'payCreator'])->name('ugc.payouts.pay');
+    });
 
     Route::post('credits/purchase', [CreditController::class, 'purchase'])->name('credits.purchase');
     Route::post('lifetime/purchase', [LifetimeController::class, 'purchase'])->name('lifetime.purchase');
@@ -284,9 +290,12 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class])->group(
     Route::post('carousel/generate', [CarouselGenerationController::class, 'generate'])->name('carousel.generate');
     Route::post('carousel/generate-image', [CarouselGenerationController::class, 'generateImage'])->name('carousel.generate-image');
 
-    // App Store / Google Play screenshot mode.
-    Route::get('app-screenshots/create', [AppScreenshotController::class, 'create'])->name('app-screenshots.create');
-    Route::post('app-screenshots', [AppScreenshotController::class, 'store'])->name('app-screenshots.store');
+    // App Store / Google Play screenshot mode (internal tool). Captions and
+    // translate stay open: the editor uses them on store-format projects.
+    Route::middleware(EnsureInternalUser::class)->group(function () {
+        Route::get('app-screenshots/create', [AppScreenshotController::class, 'create'])->name('app-screenshots.create');
+        Route::post('app-screenshots', [AppScreenshotController::class, 'store'])->name('app-screenshots.store');
+    });
     Route::post('app-screenshots/captions', [AppScreenshotController::class, 'captions'])
         ->middleware('throttle:20,1')
         ->name('app-screenshots.captions');

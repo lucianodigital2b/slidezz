@@ -15,11 +15,20 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\GrantsInternalTools;
 use Tests\TestCase;
 
 class AnalyticsControllerTest extends TestCase
 {
+    use GrantsInternalTools;
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->grantInternalTools();
+    }
 
     public function test_unauthenticated_user_is_redirected(): void
     {

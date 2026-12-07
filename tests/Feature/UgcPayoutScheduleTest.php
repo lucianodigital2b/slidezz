@@ -11,15 +11,19 @@ use App\Models\Workspace;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\GrantsInternalTools;
 use Tests\TestCase;
 
 class UgcPayoutScheduleTest extends TestCase
 {
+    use GrantsInternalTools;
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->grantInternalTools();
 
         $this->withoutVite();
     }

@@ -47,6 +47,13 @@ return [
         'webhook_verify_token' => env('INSTAGRAM_WEBHOOK_VERIFY_TOKEN'),
     ],
 
+    // Comma-separated user IDs that see internal tools (Analytics, UGC campaigns,
+    // store screenshots) hidden from the public. Falls back to the Instagram
+    // feature list, which already holds the team's ids.
+    'internal' => [
+        'user_ids' => env('INTERNAL_USER_IDS', env('INSTAGRAM_FEATURE_USER_IDS', '')),
+    ],
+
     // Facebook Login for Business (Pages). Uses the Meta app id/secret, not the
     // Instagram app id above.
     'facebook' => [

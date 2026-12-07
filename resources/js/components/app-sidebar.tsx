@@ -20,7 +20,7 @@ import { edit as billingEdit } from '@/routes/billing';
 export function AppSidebar() {
     const { isCurrentUrl } = useCurrentUrl();
     const { t } = useTranslation();
-    const { auth, igEnabled, canPost, tiktokEnabled, autoReplyEnabled } = usePage().props;
+    const { auth, igEnabled, canPost, tiktokEnabled, autoReplyEnabled, internalTools } = usePage().props;
 
     const navItems = [
         { title: t('sidebar.agent'), href: '/agent', icon: Bot },
@@ -30,11 +30,12 @@ export function AppSidebar() {
         ...(igEnabled && canPost
             ? [
                   { title: t('sidebar.schedule'), href: '/schedule', icon: CalendarDays },
-                  { title: t('sidebar.analytics'), href: '/analytics', icon: LineChart },
+                  // Analytics stays internal until the Meta insights permissions pass review.
+                  ...(internalTools ? [{ title: t('sidebar.analytics'), href: '/analytics', icon: LineChart }] : []),
                   { title: t('sidebar.reports'), href: '/reports', icon: FileText },
               ]
             : []),
-        { title: t('sidebar.ugc'), href: '/ugc', icon: Radar },
+        ...(internalTools ? [{ title: t('sidebar.ugc'), href: '/ugc', icon: Radar }] : []),
         { title: t('sidebar.tiktok'), href: '/tiktok/create', icon: Music2 },
         ...(tiktokEnabled ? [{ title: t('sidebar.automations'), href: '/automations', icon: Zap }] : []),
         ...(autoReplyEnabled ? [{ title: t('sidebar.autoReplies'), href: '/auto-replies', icon: MessageSquareReply }] : []),
@@ -44,7 +45,7 @@ export function AppSidebar() {
         { title: t('sidebar.videoScripts'), href: '/video-scripts', icon: ScrollText },
         { title: t('sidebar.breakdowns'), href: '/breakdowns', icon: Microscope },
         { title: t('sidebar.profileAnalysis'), href: '/profile-analysis', icon: ScanSearch },
-        { title: t('sidebar.appScreenshots'), href: '/app-screenshots/create', icon: Smartphone },
+        ...(internalTools ? [{ title: t('sidebar.appScreenshots'), href: '/app-screenshots/create', icon: Smartphone }] : []),
         { title: t('sidebar.settings'), href: '/settings/profile', icon: Settings },
     ];
 

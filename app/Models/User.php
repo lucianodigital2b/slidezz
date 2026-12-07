@@ -102,6 +102,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Internal tools hidden from the public (Analytics, UGC campaigns, store
+     * screenshots): only INTERNAL_USER_IDS. See EnsureInternalUser.
+     */
+    public function canSeeInternalTools(): bool
+    {
+        return $this->featureUserIds('services.internal.user_ids')->contains($this->id);
+    }
+
+    /**
      * TikTok stays behind the per-user `can_post` flag while the TikTok app
      * is still in sandbox (production review not passed).
      */

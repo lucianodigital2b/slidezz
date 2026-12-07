@@ -42,6 +42,7 @@ declare module '@inertiajs/core' {
             fbEnabled: boolean;
             tiktokEnabled: boolean;
             autoReplyEnabled: boolean;
+            internalTools: boolean;
             canPost: boolean;
             sidebarOpen: boolean;
             [key: string]: unknown;

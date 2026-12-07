@@ -13,15 +13,19 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\GrantsInternalTools;
 use Tests\TestCase;
 
 class AccountStatsTest extends TestCase
 {
+    use GrantsInternalTools;
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->grantInternalTools();
 
         // CI has no .env: the publishers need these to construct.
         config([

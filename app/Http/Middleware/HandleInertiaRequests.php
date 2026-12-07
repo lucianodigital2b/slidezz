@@ -77,6 +77,7 @@ class HandleInertiaRequests extends Middleware
             'tiktokEnabled' => (bool) $request->user()?->canUseTikTok(),
             'autoReplyEnabled' => (bool) $request->user()?->canUseInstagramAutoReply(),
             'canPost' => (bool) $request->user()?->canPost(),
+            'internalTools' => (bool) $request->user()?->canSeeInternalTools(),
             // The MCP server + its token UI are a dev-only preview (laravel/mcp is a dev
             // dependency), so the settings nav hides the "API & MCP" entry outside dev.
             'mcpEnabled' => app()->environment('local', 'testing'),
