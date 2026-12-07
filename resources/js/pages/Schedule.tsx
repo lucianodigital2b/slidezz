@@ -844,6 +844,12 @@ export default function Schedule({
         setConfirmDelete(false);
     };
 
+    // A video post (no slides) opens with the video in a column on the left.
+    const previewVideo =
+        preview && preview.lead.content_project.images.length === 0
+            ? preview.lead.content_project.video_url
+            : null;
+
     // Accounts offered in the preview: the connected ones plus any the post already uses.
     const previewAccountOptions = useMemo(() => {
         if (!preview) {
@@ -2251,304 +2257,351 @@ export default function Schedule({
                 >
                     {preview && (
                         <>
-                            <DialogHeader>
-                                <DialogTitle>
-                                    {preview.lead.content_project.title}
-                                </DialogTitle>
-                                <DialogDescription>
-                                    {new Date(
-                                        preview.lead.publish_at,
-                                    ).toLocaleString(appLocale(), {
-                                        dateStyle: 'short',
-                                        timeStyle: 'short',
-                                    })}{' '}
-                                    ·{' '}
-                                    {preview.members.length === 1
-                                        ? `@${preview.lead.social_account.handle} · ${t(`schedule.status.${groupStatus(preview)}`)}`
-                                        : t('schedule.accountsCount', {
-                                              count: preview.members.length,
-                                          })}
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 sm:-mx-10 sm:px-10">
-                                {preview.lead.content_project.images.length >
-                                    0 && (
-                                    <div className="flex justify-center gap-3">
-                                        {preview.lead.content_project.images.map(
-                                            (src, i) => (
-                                                <a
-                                                    key={i}
-                                                    href={src}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="min-w-0 flex-1"
-                                                    style={{
-                                                        maxWidth:
-                                                            'calc(58vh * 9 / 16)',
-                                                    }}
-                                                >
-                                                    <img
-                                                        src={src}
-                                                        alt={t(
-                                                            'schedule.slideAlt',
-                                                            { number: i + 1 },
-                                                        )}
-                                                        className="h-auto w-full rounded-lg border border-gray-200"
-                                                    />
-                                                </a>
-                                            ),
-                                        )}
-                                    </div>
+                            <div
+                                className={
+                                    previewVideo
+                                        ? 'flex min-h-0 flex-1 flex-col gap-6 sm:flex-row sm:gap-10'
+                                        : 'contents'
+                                }
+                            >
+                                {previewVideo && (
+                                    <video
+                                        key={previewVideo}
+                                        src={previewVideo}
+                                        controls
+                                        playsInline
+                                        preload="metadata"
+                                        className="mx-auto aspect-[9/16] h-[40vh] w-auto shrink-0 rounded-2xl bg-black object-contain sm:mx-0 sm:mb-6 sm:h-auto sm:max-h-full sm:self-stretch"
+                                    />
                                 )}
-                                {preview.lead.content_project.images.length ===
-                                    0 &&
-                                    preview.lead.content_project.video_url && (
-                                        <div className="flex justify-center">
-                                            <video
-                                                key={
-                                                    preview.lead.content_project
-                                                        .video_url
-                                                }
-                                                src={
-                                                    preview.lead.content_project
-                                                        .video_url
-                                                }
-                                                controls
-                                                playsInline
-                                                preload="metadata"
-                                                className="max-h-[58vh] w-auto max-w-full rounded-lg border border-gray-200 bg-black"
-                                            />
-                                        </div>
-                                    )}
-                                <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                                    <section className="flex flex-col gap-2">
-                                        <div className="flex h-8 items-center justify-between">
-                                            <label
-                                                htmlFor="preview_caption"
-                                                className="text-sm font-medium"
-                                            >
-                                                {t('schedule.caption')}
-                                            </label>
-                                            {previewCaption && (
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="h-8 text-gray-600"
-                                                    onClick={() =>
-                                                        copyCaption(
-                                                            previewCaption,
-                                                        )
-                                                    }
-                                                >
-                                                    {copied ? (
-                                                        <Check className="mr-1.5 h-3.5 w-3.5" />
-                                                    ) : (
-                                                        <Copy className="mr-1.5 h-3.5 w-3.5" />
-                                                    )}
-                                                    {copied
-                                                        ? t('schedule.copied')
-                                                        : t('schedule.copy')}
-                                                </Button>
-                                            )}
-                                        </div>
-                                        {isMovable(preview) ? (
-                                            <>
-                                                <Textarea
-                                                    id="preview_caption"
-                                                    value={previewCaption}
-                                                    maxLength={CAPTION_MAX}
-                                                    rows={6}
-                                                    disabled={busy}
-                                                    onChange={(e) =>
-                                                        setPreviewCaption(
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    placeholder={t(
-                                                        'schedule.noCaption',
-                                                    )}
-                                                    className="min-h-36 resize-y text-sm leading-relaxed"
-                                                />
-                                                <p className="text-right text-xs text-gray-400 tabular-nums">
-                                                    {previewCaption.length}/
-                                                    {CAPTION_MAX}
-                                                </p>
-                                            </>
-                                        ) : (
-                                            <pre className="min-h-36 overflow-y-auto rounded-md border border-input bg-gray-50 px-3 py-2 font-sans text-sm leading-relaxed whitespace-pre-wrap text-gray-800">
-                                                {preview.lead.content_project
-                                                    .caption ||
-                                                    t('schedule.noCaption')}
-                                            </pre>
+                                <div
+                                    className={
+                                        previewVideo
+                                            ? 'flex min-h-0 min-w-0 flex-1 flex-col gap-4'
+                                            : 'contents'
+                                    }
+                                >
+                                    <DialogHeader>
+                                        <DialogTitle>
+                                            {preview.lead.content_project.title}
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            {new Date(
+                                                preview.lead.publish_at,
+                                            ).toLocaleString(appLocale(), {
+                                                dateStyle: 'short',
+                                                timeStyle: 'short',
+                                            })}{' '}
+                                            ·{' '}
+                                            {preview.members.length === 1
+                                                ? `@${preview.lead.social_account.handle} · ${t(`schedule.status.${groupStatus(preview)}`)}`
+                                                : t('schedule.accountsCount', {
+                                                      count: preview.members
+                                                          .length,
+                                                  })}
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div
+                                        className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-6 ${previewVideo ? 'pr-1' : '-mx-6 px-6 sm:-mx-10 sm:px-10'}`}
+                                    >
+                                        {preview.lead.content_project.images
+                                            .length > 0 && (
+                                            <div className="flex justify-center gap-3">
+                                                {preview.lead.content_project.images.map(
+                                                    (src, i) => (
+                                                        <a
+                                                            key={i}
+                                                            href={src}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="min-w-0 flex-1"
+                                                            style={{
+                                                                maxWidth:
+                                                                    'calc(58vh * 9 / 16)',
+                                                            }}
+                                                        >
+                                                            <img
+                                                                src={src}
+                                                                alt={t(
+                                                                    'schedule.slideAlt',
+                                                                    {
+                                                                        number:
+                                                                            i +
+                                                                            1,
+                                                                    },
+                                                                )}
+                                                                className="h-auto w-full rounded-lg border border-gray-200"
+                                                            />
+                                                        </a>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
-                                    </section>
-
-                                    <div className="flex flex-col gap-3">
-                                        <section className="flex flex-col gap-2">
-                                            <div className="flex h-8 items-center justify-between">
-                                                <span className="text-sm font-medium">
-                                                    {t('schedule.accounts')}
-                                                </span>
-                                                {isEditable(preview) &&
-                                                    previewAccountOptions.length >
-                                                        1 && (
+                                        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                                            <section className="flex flex-col gap-2">
+                                                <div className="flex h-8 items-center justify-between">
+                                                    <label
+                                                        htmlFor="preview_caption"
+                                                        className="text-sm font-medium"
+                                                    >
+                                                        {t('schedule.caption')}
+                                                    </label>
+                                                    {previewCaption && (
                                                         <Button
                                                             type="button"
                                                             variant="ghost"
                                                             size="sm"
                                                             className="h-8 text-gray-600"
-                                                            disabled={busy}
                                                             onClick={() =>
-                                                                setPreviewAccounts(
-                                                                    allPreviewAccounts
-                                                                        ? []
-                                                                        : previewAccountOptions.map(
-                                                                              (
-                                                                                  a,
-                                                                              ) =>
-                                                                                  a.id,
-                                                                          ),
+                                                                copyCaption(
+                                                                    previewCaption,
                                                                 )
                                                             }
                                                         >
-                                                            {allPreviewAccounts
+                                                            {copied ? (
+                                                                <Check className="mr-1.5 h-3.5 w-3.5" />
+                                                            ) : (
+                                                                <Copy className="mr-1.5 h-3.5 w-3.5" />
+                                                            )}
+                                                            {copied
                                                                 ? t(
-                                                                      'schedule.clear',
+                                                                      'schedule.copied',
                                                                   )
                                                                 : t(
-                                                                      'schedule.selectAll',
+                                                                      'schedule.copy',
                                                                   )}
                                                         </Button>
                                                     )}
-                                            </div>
-                                            {isEditable(preview) ? (
-                                                <AccountPicker
-                                                    accounts={
-                                                        previewAccountOptions
-                                                    }
-                                                    selected={previewAccounts}
-                                                    onChange={
-                                                        setPreviewAccounts
-                                                    }
-                                                    disabled={busy}
-                                                    showSelectAll={false}
-                                                />
-                                            ) : (
-                                                <ul className="flex flex-col gap-0.5 rounded-md border border-input p-1">
-                                                    {preview.members.map(
-                                                        (m) => (
-                                                            <li
-                                                                key={m.id}
-                                                                className="flex flex-col gap-0.5 px-2 py-1.5 text-sm"
-                                                            >
-                                                                <div className="flex items-center gap-2.5">
-                                                                    <AccountAvatar
-                                                                        src={
-                                                                            m
-                                                                                .social_account
-                                                                                .avatar
-                                                                        }
-                                                                        handle={
-                                                                            m
-                                                                                .social_account
-                                                                                .handle
-                                                                        }
-                                                                    />
-                                                                    <span className="truncate">
-                                                                        @
-                                                                        {
-                                                                            m
-                                                                                .social_account
-                                                                                .handle
-                                                                        }
-                                                                    </span>
-                                                                    <ProviderBadge
-                                                                        provider={
-                                                                            m
-                                                                                .social_account
-                                                                                .provider
-                                                                        }
-                                                                    />
-                                                                    <span
-                                                                        className={`ml-auto rounded-full px-2 py-0.5 text-xs ${isInTikTokInbox(m) ? 'bg-amber-50 text-amber-700' : m.status === 'published' ? 'bg-green-50 text-green-700' : m.status === 'failed' ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'}`}
-                                                                    >
-                                                                        {t(
-                                                                            `schedule.status.${isInTikTokInbox(m) ? 'inbox' : m.status}`,
-                                                                        )}
-                                                                    </span>
-                                                                </div>
-                                                                {isInTikTokInbox(
-                                                                    m,
-                                                                ) && (
-                                                                    <p className="text-xs text-amber-700">
-                                                                        {t(
-                                                                            'schedule.inboxNotLive',
-                                                                            {
-                                                                                handle: m
-                                                                                    .social_account
-                                                                                    .handle,
-                                                                            },
-                                                                        )}
-                                                                    </p>
-                                                                )}
-                                                                {m.error_log && (
-                                                                    <p className="text-xs text-red-600">
-                                                                        {
-                                                                            m.error_log
-                                                                        }
-                                                                    </p>
-                                                                )}
-                                                            </li>
-                                                        ),
-                                                    )}
-                                                </ul>
-                                            )}
-                                            {isEditable(preview) &&
-                                                previewAccounts.length ===
-                                                    0 && (
-                                                    <p className="text-xs text-[#1A2023]">
-                                                        {t(
-                                                            'schedule.pickOneAccount',
-                                                        )}
-                                                    </p>
-                                                )}
-                                            {isEditable(preview) &&
-                                                preview.members
-                                                    .filter((m) => m.error_log)
-                                                    .map((m) => (
-                                                        <p
-                                                            key={m.id}
-                                                            className="text-xs text-red-600"
-                                                        >
-                                                            {preview.members
-                                                                .length > 1 && (
-                                                                <span className="font-medium">
-                                                                    @
-                                                                    {
-                                                                        m
-                                                                            .social_account
-                                                                            .handle
-                                                                    }
-                                                                    :{' '}
-                                                                </span>
+                                                </div>
+                                                {isMovable(preview) ? (
+                                                    <>
+                                                        <Textarea
+                                                            id="preview_caption"
+                                                            value={
+                                                                previewCaption
+                                                            }
+                                                            maxLength={
+                                                                CAPTION_MAX
+                                                            }
+                                                            rows={6}
+                                                            disabled={busy}
+                                                            onChange={(e) =>
+                                                                setPreviewCaption(
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            placeholder={t(
+                                                                'schedule.noCaption',
                                                             )}
-                                                            {m.error_log}
+                                                            className="min-h-36 resize-y text-sm leading-relaxed"
+                                                        />
+                                                        <p className="text-right text-xs text-gray-400 tabular-nums">
+                                                            {
+                                                                previewCaption.length
+                                                            }
+                                                            /{CAPTION_MAX}
                                                         </p>
-                                                    ))}
-                                        </section>
+                                                    </>
+                                                ) : (
+                                                    <pre className="min-h-36 overflow-y-auto rounded-md border border-input bg-gray-50 px-3 py-2 font-sans text-sm leading-relaxed whitespace-pre-wrap text-gray-800">
+                                                        {preview.lead
+                                                            .content_project
+                                                            .caption ||
+                                                            t(
+                                                                'schedule.noCaption',
+                                                            )}
+                                                    </pre>
+                                                )}
+                                            </section>
 
-                                        <p className="text-xs leading-relaxed text-gray-500">
-                                            {isEditable(preview)
-                                                ? t('schedule.hintEditable')
-                                                : isMovable(preview)
-                                                  ? t(
-                                                        'schedule.hintPartlyPublished',
-                                                    )
-                                                  : t(
-                                                        `schedule.onlyDuplicate.${groupStatus(preview) === 'publishing' || groupStatus(preview) === 'inbox' ? groupStatus(preview) : 'published'}`,
+                                            <div className="flex flex-col gap-3">
+                                                <section className="flex flex-col gap-2">
+                                                    <div className="flex h-8 items-center justify-between">
+                                                        <span className="text-sm font-medium">
+                                                            {t(
+                                                                'schedule.accounts',
+                                                            )}
+                                                        </span>
+                                                        {isEditable(preview) &&
+                                                            previewAccountOptions.length >
+                                                                1 && (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    className="h-8 text-gray-600"
+                                                                    disabled={
+                                                                        busy
+                                                                    }
+                                                                    onClick={() =>
+                                                                        setPreviewAccounts(
+                                                                            allPreviewAccounts
+                                                                                ? []
+                                                                                : previewAccountOptions.map(
+                                                                                      (
+                                                                                          a,
+                                                                                      ) =>
+                                                                                          a.id,
+                                                                                  ),
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    {allPreviewAccounts
+                                                                        ? t(
+                                                                              'schedule.clear',
+                                                                          )
+                                                                        : t(
+                                                                              'schedule.selectAll',
+                                                                          )}
+                                                                </Button>
+                                                            )}
+                                                    </div>
+                                                    {isEditable(preview) ? (
+                                                        <AccountPicker
+                                                            accounts={
+                                                                previewAccountOptions
+                                                            }
+                                                            selected={
+                                                                previewAccounts
+                                                            }
+                                                            onChange={
+                                                                setPreviewAccounts
+                                                            }
+                                                            disabled={busy}
+                                                            showSelectAll={
+                                                                false
+                                                            }
+                                                        />
+                                                    ) : (
+                                                        <ul className="flex flex-col gap-0.5 rounded-md border border-input p-1">
+                                                            {preview.members.map(
+                                                                (m) => (
+                                                                    <li
+                                                                        key={
+                                                                            m.id
+                                                                        }
+                                                                        className="flex flex-col gap-0.5 px-2 py-1.5 text-sm"
+                                                                    >
+                                                                        <div className="flex items-center gap-2.5">
+                                                                            <AccountAvatar
+                                                                                src={
+                                                                                    m
+                                                                                        .social_account
+                                                                                        .avatar
+                                                                                }
+                                                                                handle={
+                                                                                    m
+                                                                                        .social_account
+                                                                                        .handle
+                                                                                }
+                                                                            />
+                                                                            <span className="truncate">
+                                                                                @
+                                                                                {
+                                                                                    m
+                                                                                        .social_account
+                                                                                        .handle
+                                                                                }
+                                                                            </span>
+                                                                            <ProviderBadge
+                                                                                provider={
+                                                                                    m
+                                                                                        .social_account
+                                                                                        .provider
+                                                                                }
+                                                                            />
+                                                                            <span
+                                                                                className={`ml-auto rounded-full px-2 py-0.5 text-xs ${isInTikTokInbox(m) ? 'bg-amber-50 text-amber-700' : m.status === 'published' ? 'bg-green-50 text-green-700' : m.status === 'failed' ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'}`}
+                                                                            >
+                                                                                {t(
+                                                                                    `schedule.status.${isInTikTokInbox(m) ? 'inbox' : m.status}`,
+                                                                                )}
+                                                                            </span>
+                                                                        </div>
+                                                                        {isInTikTokInbox(
+                                                                            m,
+                                                                        ) && (
+                                                                            <p className="text-xs text-amber-700">
+                                                                                {t(
+                                                                                    'schedule.inboxNotLive',
+                                                                                    {
+                                                                                        handle: m
+                                                                                            .social_account
+                                                                                            .handle,
+                                                                                    },
+                                                                                )}
+                                                                            </p>
+                                                                        )}
+                                                                        {m.error_log && (
+                                                                            <p className="text-xs text-red-600">
+                                                                                {
+                                                                                    m.error_log
+                                                                                }
+                                                                            </p>
+                                                                        )}
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ul>
                                                     )}
-                                        </p>
+                                                    {isEditable(preview) &&
+                                                        previewAccounts.length ===
+                                                            0 && (
+                                                            <p className="text-xs text-[#1A2023]">
+                                                                {t(
+                                                                    'schedule.pickOneAccount',
+                                                                )}
+                                                            </p>
+                                                        )}
+                                                    {isEditable(preview) &&
+                                                        preview.members
+                                                            .filter(
+                                                                (m) =>
+                                                                    m.error_log,
+                                                            )
+                                                            .map((m) => (
+                                                                <p
+                                                                    key={m.id}
+                                                                    className="text-xs text-red-600"
+                                                                >
+                                                                    {preview
+                                                                        .members
+                                                                        .length >
+                                                                        1 && (
+                                                                        <span className="font-medium">
+                                                                            @
+                                                                            {
+                                                                                m
+                                                                                    .social_account
+                                                                                    .handle
+                                                                            }
+
+                                                                            :{' '}
+                                                                        </span>
+                                                                    )}
+                                                                    {
+                                                                        m.error_log
+                                                                    }
+                                                                </p>
+                                                            ))}
+                                                </section>
+
+                                                <p className="text-xs leading-relaxed text-gray-500">
+                                                    {isEditable(preview)
+                                                        ? t(
+                                                              'schedule.hintEditable',
+                                                          )
+                                                        : isMovable(preview)
+                                                          ? t(
+                                                                'schedule.hintPartlyPublished',
+                                                            )
+                                                          : t(
+                                                                `schedule.onlyDuplicate.${groupStatus(preview) === 'publishing' || groupStatus(preview) === 'inbox' ? groupStatus(preview) : 'published'}`,
+                                                            )}
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
