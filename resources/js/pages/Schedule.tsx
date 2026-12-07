@@ -2251,8 +2251,12 @@ export default function Schedule({
                 onOpenChange={(open) => !open && setPreview(null)}
             >
                 <DialogContent
-                    side="bottom"
-                    className="flex flex-col overflow-hidden pb-0"
+                    side={previewVideo ? 'center' : 'bottom'}
+                    className={
+                        previewVideo
+                            ? 'flex h-[min(88vh,860px)] flex-col overflow-hidden rounded-2xl pb-0 sm:max-w-4xl'
+                            : 'flex flex-col overflow-hidden pb-0'
+                    }
                     onOpenAutoFocus={(e) => e.preventDefault()}
                 >
                     {preview && (
@@ -2337,7 +2341,13 @@ export default function Schedule({
                                                 )}
                                             </div>
                                         )}
-                                        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                                        <div
+                                            className={
+                                                previewVideo
+                                                    ? 'grid gap-6'
+                                                    : 'grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+                                            }
+                                        >
                                             <section className="flex flex-col gap-2">
                                                 <div className="flex h-8 items-center justify-between">
                                                     <label
@@ -2606,7 +2616,9 @@ export default function Schedule({
                                 </div>
                             </div>
 
-                            <div className="-mx-6 flex shrink-0 items-center gap-2 border-t bg-background px-6 py-4 sm:-mx-10 sm:px-10">
+                            <div
+                                className={`-mx-6 flex shrink-0 items-center gap-2 border-t bg-background px-6 py-4 ${previewVideo ? '' : 'sm:-mx-10 sm:px-10'}`}
+                            >
                                 {preview.members.some(
                                     (m) => m.status !== 'publishing',
                                 ) && (
