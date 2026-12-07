@@ -173,6 +173,7 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class])->group(
     Route::post('slide-templates/{slideTemplate}/use', [SlideTemplateController::class, 'use'])->name('slide-templates.use');
     Route::delete('slide-templates/{slideTemplate}', [SlideTemplateController::class, 'destroy'])->name('slide-templates.destroy');
     Route::post('slideshow-editor/{slideProject}/publish/instagram', [SlideProjectController::class, 'publishInstagram'])->middleware(EnsureCanPost::class)->name('slideshow-editor.publish.instagram');
+    Route::post('slideshow-editor/{slideProject}/publish/facebook', [SlideProjectController::class, 'publishFacebook'])->middleware(EnsureCanPost::class)->name('slideshow-editor.publish.facebook');
     Route::delete('slideshow-editor/{slideProject}', [SlideProjectController::class, 'destroy'])->name('slideshow-editor.destroy');
 
     // Videos: a clip timeline previewed with @remotion/player, rendered to MP4 by a queued Remotion job.

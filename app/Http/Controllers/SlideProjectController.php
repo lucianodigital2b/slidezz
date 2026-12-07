@@ -68,6 +68,7 @@ class SlideProjectController extends Controller
         return Inertia::render('SlideEditor', [
             'slideProject' => null,
             'instagramAccounts' => $instagramAccounts,
+            'facebookAccounts' => $this->facebookAccounts($request, $workspace),
             'tiktokAccounts' => $this->tiktokAccounts($workspace),
             'brand' => $this->brandProfile($workspace),
         ]);
@@ -101,6 +102,7 @@ class SlideProjectController extends Controller
             'wizardConfig' => $wizardConfig,
             'screenshotConfig' => session('screenshotConfig'),
             'instagramAccounts' => $instagramAccounts,
+            'facebookAccounts' => $this->facebookAccounts($request, $workspace),
             'tiktokAccounts' => $this->tiktokAccounts($workspace),
             'brand' => $this->brandProfile($workspace),
         ]);
@@ -186,20 +188,40 @@ class SlideProjectController extends Controller
     {
         abort_unless($request->user()->canUseInstagram(), 403);
 
+        return $this->publishSlides($request, $slideProject, 'instagram');
+    }
+
+    /**
+     * Publishes (or schedules) the slides to a Facebook Page the user connected:
+     * one image becomes a photo post, 2 to 10 a multi-photo post.
+     */
+    public function publishFacebook(Request $request, SlideProject $slideProject): JsonResponse
+    {
+        abort_unless($request->user()->canUseFacebook(), 403);
+
+        return $this->publishSlides($request, $slideProject, 'facebook');
+    }
+
+    /**
+     * Stores the exported slides, then publishes them now or schedules them on
+     * the chosen account of $provider (instagram or facebook).
+     */
+    private function publishSlides(Request $request, SlideProject $slideProject, string $provider): JsonResponse
+    {
         $this->authorizeWorkspace($request, $slideProject);
 
         $validated = $request->validate([
             'social_account_id' => ['required', 'integer'],
-            'caption' => ['nullable', 'string', 'max:2200'],
+            'caption' => ['nullable', 'string', $provider === 'facebook' ? 'max:63206' : 'max:2200'],
             'publish_at' => ['nullable', 'date', 'after_or_equal:now'],
-            'images' => ['required', 'array', 'min:2', 'max:10'],
+            'images' => ['required', 'array', $provider === 'facebook' ? 'min:1' : 'min:2', 'max:10'],
             'images.*' => ['required', 'file', 'mimes:jpg,jpeg', 'max:10240'],
         ]);
 
         $workspace = Workspace::where('owner_id', $request->user()->id)->firstOrFail();
 
         $socialAccount = SocialAccount::where('workspace_id', $workspace->id)
-            ->where('provider', 'instagram')
+            ->where('provider', $provider)
             ->findOrFail($validated['social_account_id']);
 
         $imageUrls = [];
@@ -207,7 +229,7 @@ class SlideProjectController extends Controller
 
         foreach ($validated['images'] as $file) {
             $path = $file->storePubliclyAs(
-                "instagram/slide-projects/{$workspace->id}/{$slideProject->id}",
+                "{$provider}/slide-projects/{$workspace->id}/{$slideProject->id}",
                 Str::uuid().'.jpg',
                 ['disk' => $disk]
             );
@@ -235,11 +257,13 @@ class SlideProjectController extends Controller
         $contentProject = ContentProject::create([
             'workspace_id' => $workspace->id,
             'title' => $slideProject->title,
-            'type' => 'carousel',
+            // One slide on a Facebook Page is a plain photo post.
+            'type' => count($imageUrls) === 1 ? 'image' : 'carousel',
             'status' => 'ready',
             'script_data' => [
                 'caption' => $validated['caption'] ?? '',
                 'image_urls' => $imageUrls,
+                'image_url' => $imageUrls[0],
             ],
         ]);
 
@@ -260,10 +284,10 @@ class SlideProjectController extends Controller
             ]);
         }
 
-        Log::info('Instagram Image URLs being sent:', ['urls' => $imageUrls]);
+        Log::info('Slide images being sent:', ['provider' => $provider, 'urls' => $imageUrls]);
 
         try {
-            $publisher = SocialPublisherFactory::make('instagram');
+            $publisher = SocialPublisherFactory::make($provider);
             $platformPostId = $publisher->publish($contentProject, $schedule);
 
             $schedule->update([
@@ -279,13 +303,14 @@ class SlideProjectController extends Controller
             return response()->json([
                 'message' => $th->getMessage(),
                 'image_urls' => $imageUrls,
-                'debug_info' => 'Ensure the URLs are publicly accessible. If using a local environment without a public disk, Instagram cannot download the images.',
+                'debug_info' => 'Ensure the URLs are publicly accessible. If using a local environment without a public disk, the network cannot download the images.',
             ], 422);
         }
 
         return response()->json([
             'schedule_id' => $schedule->id,
             'platform_post_id' => $schedule->platform_post_id,
+            'message' => $provider === 'facebook' ? 'Posted to Facebook.' : 'Posted to Instagram.',
         ]);
     }
 
@@ -295,6 +320,23 @@ class SlideProjectController extends Controller
         $slideProject->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * Facebook Pages the editor can post to; empty while the user is not
+     * allowed to use Facebook (pages_manage_posts App Review).
+     *
+     * @return Collection<int, SocialAccount>
+     */
+    private function facebookAccounts(Request $request, ?Workspace $workspace): Collection
+    {
+        if (! $workspace || ! $request->user()->canUseFacebook()) {
+            return new Collection;
+        }
+
+        return SocialAccount::where('workspace_id', $workspace->id)
+            ->where('provider', 'facebook')
+            ->get(['id', 'handle', 'avatar']);
     }
 
     /**

@@ -33,6 +33,12 @@ interface InstagramAccount {
     expires_at: string | null;
 }
 
+interface FacebookPage {
+    id: number;
+    handle: string | null;
+    avatar: string | null;
+}
+
 interface EditorToolbarProps {
     pastLength: number;
     futureLength: number;
@@ -79,6 +85,10 @@ interface EditorToolbarProps {
     publishAt: Date | undefined;
     onPublishAtChange: (date: Date | undefined) => void;
     onPublishToInstagram: () => void;
+    /** Facebook Pages the user may post to (empty when Facebook is not enabled). */
+    facebookAccounts: FacebookPage[];
+    fbPosting: boolean;
+    onPublishToFacebook: (pageId: number) => void;
     tiktokAccounts: TikTokAccount[];
     onSendToTikTok: (accountId: number) => Promise<TikTokDraftStatus>;
 }
@@ -94,8 +104,16 @@ export function EditorToolbar({
     onExportPNG, onExportAllZip, onExportAllPdf, onExportMetadata, exportingZip,
     isStoreFormat, localeCount, activeLocale, onOpenLocalization, onExportStore, onCreateVideo, creatingVideo, onDownloadMp4, mp4Progress,
     instagramAccounts, igEnabled, igPosting, slidesCount, publishAt, onPublishAtChange, onPublishToInstagram,
+    facebookAccounts, fbPosting, onPublishToFacebook,
     tiktokAccounts, onSendToTikTok,
 }: EditorToolbarProps) {
+    const showInstagram = igEnabled && instagramAccounts.length > 0;
+    const showFacebook = facebookAccounts.length > 0;
+    const fbDisabled = fbPosting || slidesCount < 1 || slidesCount > 10;
+    const fbLabel = publishAt ? 'Schedule FB' : 'Post to Facebook';
+    const fbButtonClass = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-white bg-[#1877F2] hover:bg-[#166FE5] transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+    const fbIcon = fbPosting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ChevronRight className="w-3.5 h-3.5" />;
+
     const { t } = useTranslation();
     const { canPost } = usePage().props;
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -342,8 +360,8 @@ export function EditorToolbar({
                 />
             )}
 
-            {/* Instagram */}
-            {canPost && igEnabled && instagramAccounts.length > 0 && (
+            {/* Instagram and Facebook Page (shared schedule picker) */}
+            {canPost && (showInstagram || showFacebook) && (
                 <>
                     <div className="w-px h-6 bg-gray-200 mx-1" />
                     <TooltipProvider delayDuration={200}>
@@ -395,6 +413,7 @@ export function EditorToolbar({
                                     )}
                                 </PopoverContent>
                             </Popover>
+                            {showInstagram && (
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <button
@@ -412,6 +431,43 @@ export function EditorToolbar({
                                     </TooltipContent>
                                 )}
                             </Tooltip>
+                            )}
+                            {showFacebook && (facebookAccounts.length === 1 ? (
+                                <button
+                                    onClick={() => onPublishToFacebook(facebookAccounts[0].id)}
+                                    disabled={fbDisabled}
+                                    title={facebookAccounts[0].handle ?? 'Facebook Page'}
+                                    className={fbButtonClass}
+                                >
+                                    {fbIcon}
+                                    {fbLabel}
+                                </button>
+                            ) : (
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <button disabled={fbDisabled} className={fbButtonClass}>
+                                            {fbIcon}
+                                            {fbLabel}
+                                            <ChevronDown className="w-3.5 h-3.5" />
+                                        </button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-60 p-1" align="end">
+                                        <p className="px-3 py-2 text-xs font-medium text-gray-500">Choose a Facebook Page</p>
+                                        {facebookAccounts.map((page) => (
+                                            <button
+                                                key={page.id}
+                                                onClick={() => onPublishToFacebook(page.id)}
+                                                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-[#1A2023] hover:bg-[#F4F6F7] transition-colors"
+                                            >
+                                                {page.avatar
+                                                    ? <img src={page.avatar} alt="" className="size-5 rounded-full object-cover" />
+                                                    : <span className="size-5 rounded-full bg-[#1877F2]" />}
+                                                <span className="truncate">{page.handle ?? `Page #${page.id}`}</span>
+                                            </button>
+                                        ))}
+                                    </PopoverContent>
+                                </Popover>
+                            ))}
                         </div>
                     </TooltipProvider>
                 </>

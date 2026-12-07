@@ -65,6 +65,12 @@ interface WizardConfig {
     saveAsTemplate?: boolean;
 }
 
+interface FacebookPage {
+    id: number;
+    handle: string | null;
+    avatar: string | null;
+}
+
 interface InstagramAccount {
     id: number;
     provider: string;
@@ -90,11 +96,12 @@ function loadSavedState(): { slides: Slide[]; currentIdx: number; format: Format
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function SlideEditor() {
-    const { slideProject, wizardConfig, screenshotConfig, instagramAccounts, tiktokAccounts, igEnabled, brand } = usePage<{
+    const { slideProject, wizardConfig, screenshotConfig, instagramAccounts, facebookAccounts, tiktokAccounts, igEnabled, brand } = usePage<{
         slideProject: SlideProjectProp | null;
         wizardConfig?: WizardConfig | null;
         screenshotConfig?: ScreenshotConfig | null;
         instagramAccounts: InstagramAccount[];
+        facebookAccounts?: FacebookPage[];
         tiktokAccounts?: TikTokAccount[];
         igEnabled: boolean;
         brand?: { color: string | null; accent: string | null; logoUrl: string | null } | null;
@@ -124,6 +131,7 @@ export default function SlideEditor() {
     const [templateStatus, setTemplateStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
     const [igAccountId] = useState<number | null>(instagramAccounts?.[0]?.id ?? null);
     const [igPosting, setIgPosting] = useState(false);
+    const [fbPosting, setFbPosting] = useState(false);
     const [exportingZip, setExportingZip] = useState(false);
     const [creatingVideo, setCreatingVideo] = useState(false);
     /** Render progress (0-100) while "Download MP4" runs, null when idle. */
@@ -1092,6 +1100,58 @@ export default function SlideEditor() {
         }
     }
 
+    /** Saves, exports every slide as a JPEG and posts (or schedules) them on a Facebook Page. */
+    async function publishSlidesToFacebook(pageId: number) {
+        if (slides.length < 1 || slides.length > 10) {
+            return;
+        }
+
+        setFbPosting(true);
+
+        try {
+            const id = (await saveProject()) ?? projectId;
+
+            if (!id) {
+                throw new Error('Could not save slideshow before publishing.');
+            }
+
+            const blobs = await exportAllSlidesJpeg();
+
+            if (blobs.length !== slides.length) {
+                throw new Error('Failed to export slides.');
+            }
+
+            const form = new FormData();
+            form.append('social_account_id', String(pageId));
+            form.append('caption', caption);
+
+            if (publishAt) {
+                form.append('publish_at', publishAt.toISOString());
+            }
+
+            blobs.forEach((blob, idx) => form.append('images[]', blob, `slide-${idx + 1}.jpg`));
+
+            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
+            const res = await fetch(`/slideshow-editor/${id}/publish/facebook`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrfToken },
+                body: form,
+            });
+            const data: { message?: string } = await res.json().catch(() => ({}));
+
+            if (!res.ok) {
+                throw new Error(data.message || `Server error: ${res.status}`);
+            }
+
+            toast.success(data.message || 'Posted to Facebook.');
+            setPublishAt(undefined);
+        } catch (e) {
+            toast.error(e instanceof Error ? e.message : 'Failed to publish to Facebook.');
+        } finally {
+            setFbPosting(false);
+        }
+    }
+
     /** Saves, exports every slide as a JPEG and sends them to the TikTok inbox as a photo draft. */
     async function sendCarouselToTikTok(accountId: number): Promise<TikTokDraftStatus> {
         const id = (await saveProject()) ?? projectId;
@@ -1428,6 +1488,9 @@ export default function SlideEditor() {
                     publishAt={publishAt}
                     onPublishAtChange={setPublishAt}
                     onPublishToInstagram={publishCarouselToInstagram}
+                    facebookAccounts={facebookAccounts ?? []}
+                    fbPosting={fbPosting}
+                    onPublishToFacebook={publishSlidesToFacebook}
                     tiktokAccounts={tiktokAccounts ?? []}
                     onSendToTikTok={sendCarouselToTikTok}
                 />
