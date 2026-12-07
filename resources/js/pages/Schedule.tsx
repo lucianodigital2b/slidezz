@@ -544,6 +544,13 @@ const STATUS_PILL: Record<string, string> = {
     published: 'bg-green-50 text-green-700',
 };
 
+/** Week view: minute the cursor points at in an hour cell, 0 in its top half and 30 in its bottom half. */
+function halfHourAt(e: React.DragEvent<HTMLElement>): 0 | 30 {
+    const rect = e.currentTarget.getBoundingClientRect();
+
+    return e.clientY - rect.top > rect.height / 2 ? 30 : 0;
+}
+
 function Thumb({ src, video }: { src?: string; video?: string | null }) {
     if (src) {
         return (
@@ -1015,6 +1022,8 @@ export default function Schedule({
         e: React.DragEvent,
         target: Date,
         keepTime: boolean,
+        // Week view: the half of the hour cell the post was dropped on (0 or 30).
+        minutes?: number,
     ) => {
         e.preventDefault();
         setDragOverKey(null);
@@ -1042,7 +1051,7 @@ export default function Schedule({
                   target.getMonth(),
                   target.getDate(),
                   target.getHours(),
-                  original.getMinutes(),
+                  minutes ?? original.getMinutes(),
               );
         const copy = e.altKey || e.ctrlKey || e.metaKey || !isMovable(item);
 
@@ -1762,12 +1771,14 @@ export default function Schedule({
                                                                                 ? 'copy'
                                                                                 : 'move';
 
+                                                                        const halfKey = `${cellKey}:${halfHourAt(e)}`;
+
                                                                         if (
                                                                             dragOverKey !==
-                                                                            cellKey
+                                                                            halfKey
                                                                         ) {
                                                                             setDragOverKey(
-                                                                                cellKey,
+                                                                                halfKey,
                                                                             );
                                                                         }
                                                                     }}
@@ -1802,19 +1813,40 @@ export default function Schedule({
                                                                                 hour,
                                                                             ),
                                                                             false,
+                                                                            halfHourAt(
+                                                                                e,
+                                                                            ),
                                                                         );
                                                                     }}
                                                                     className={`group relative flex min-w-0 flex-1 flex-col gap-1 border-r border-gray-100 p-1 transition-colors last:border-r-0 ${
                                                                         isPastCell
                                                                             ? 'bg-gray-50/60'
                                                                             : 'bg-white'
-                                                                    } ${
-                                                                        dragOverKey ===
-                                                                        cellKey
-                                                                            ? 'bg-[#1A2023]/10 ring-2 ring-[#1A2023]/30 ring-inset'
-                                                                            : ''
                                                                     }`}
                                                                 >
+                                                                    {dragOverKey?.startsWith(
+                                                                        `${cellKey}:`,
+                                                                    ) && (
+                                                                        <div
+                                                                            className={`pointer-events-none absolute inset-x-0 z-10 flex h-1/2 items-start justify-end bg-[#1A2023]/10 ring-2 ring-[#1A2023]/30 ring-inset ${dragOverKey.endsWith(':30') ? 'bottom-0' : 'top-0'}`}
+                                                                        >
+                                                                            <span className="m-1 rounded bg-[#1A2023] px-1.5 py-0.5 text-[10px] font-medium text-white tabular-nums">
+                                                                                {String(
+                                                                                    hour,
+                                                                                ).padStart(
+                                                                                    2,
+                                                                                    '0',
+                                                                                )}
+
+                                                                                :
+                                                                                {dragOverKey.endsWith(
+                                                                                    ':30',
+                                                                                )
+                                                                                    ? '30'
+                                                                                    : '00'}
+                                                                            </span>
+                                                                        </div>
+                                                                    )}
                                                                     <div className="flex flex-col gap-1 pr-5 pb-1">
                                                                         {cellGroups.map(
                                                                             (
