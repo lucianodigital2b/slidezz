@@ -459,9 +459,17 @@ export function EditorToolbar({
                                                 onClick={() => onPublishToFacebook(page.id)}
                                                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-[#1A2023] hover:bg-[#F4F6F7] transition-colors"
                                             >
-                                                {page.avatar
-                                                    ? <img src={page.avatar} alt="" className="size-5 rounded-full object-cover" />
-                                                    : <span className="size-5 rounded-full bg-[#1877F2]" />}
+                                                <span className="relative size-5 shrink-0 overflow-hidden rounded-full bg-[#1877F2]">
+                                                    {page.avatar && (
+                                                        <img
+                                                            src={page.avatar}
+                                                            alt=""
+                                                            className="absolute inset-0 size-full object-cover"
+                                                            // Facebook CDN picture links expire: fall back to the blue circle.
+                                                            onError={(e) => e.currentTarget.remove()}
+                                                        />
+                                                    )}
+                                                </span>
                                                 <span className="truncate">{page.handle ?? `Page #${page.id}`}</span>
                                             </button>
                                         ))}
