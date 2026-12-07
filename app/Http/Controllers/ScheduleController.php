@@ -68,7 +68,7 @@ class ScheduleController extends Controller
             'drafts' => $this->rows(DB::table('content_projects as cp')
                 ->whereIn('cp.workspace_id', $workspaceIds)
                 ->where('cp.status', 'drafting')
-                ->selectRaw("JSON_OBJECT('id', cp.id, 'title', ".self::TITLE.", 'type', cp.type, 'updated_at', ".$this->iso('cp.updated_at').", 'images', ".self::IMAGES.') as row_json', [$this->mediaBaseUrl()])
+                ->selectRaw("JSON_OBJECT('id', cp.id, 'title', ".self::TITLE.", 'type', cp.type, 'updated_at', ".$this->iso('cp.updated_at').", 'video_url', cp.video_url, 'images', ".self::IMAGES.') as row_json', [$this->mediaBaseUrl()])
                 ->orderByDesc('cp.updated_at')
                 ->limit(200)),
             'socialAccounts' => DB::table('social_accounts')

@@ -95,6 +95,7 @@ interface DraftItem {
     type: string;
     updated_at: string;
     images: string[];
+    video_url: string | null;
 }
 
 interface Props {
@@ -543,13 +544,26 @@ const STATUS_PILL: Record<string, string> = {
     published: 'bg-green-50 text-green-700',
 };
 
-function Thumb({ src }: { src?: string }) {
-    return src ? (
-        <img
-            src={src}
-            alt=""
-            loading="lazy"
-            className="h-12 w-9 shrink-0 rounded border border-gray-200 object-cover"
+function Thumb({ src, video }: { src?: string; video?: string | null }) {
+    if (src) {
+        return (
+            <img
+                src={src}
+                alt=""
+                loading="lazy"
+                className="h-12 w-9 shrink-0 rounded border border-gray-200 object-cover"
+            />
+        );
+    }
+
+    // Video posts have no slides: the first frame stands in for the cover.
+    return video ? (
+        <video
+            src={`${video}#t=0.1`}
+            muted
+            playsInline
+            preload="metadata"
+            className="pointer-events-none h-12 w-9 shrink-0 rounded border border-gray-200 bg-gray-100 object-cover"
         />
     ) : (
         <div className="h-12 w-9 shrink-0 rounded border border-gray-200 bg-gray-100" />
@@ -614,7 +628,10 @@ function PostRow({
                     {selected && <Check className="h-3 w-3" />}
                 </span>
             )}
-            <Thumb src={group.lead.content_project.images[0]} />
+            <Thumb
+                src={group.lead.content_project.images[0]}
+                video={group.lead.content_project.video_url}
+            />
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-gray-900">
                     {group.lead.content_project.title}
@@ -1981,7 +1998,10 @@ export default function Schedule({
                                                 }}
                                                 className="flex w-full items-center gap-4 border-b border-gray-100 bg-white px-6 py-3 text-left transition-colors hover:bg-gray-50"
                                             >
-                                                <Thumb src={draft.images[0]} />
+                                                <Thumb
+                                                    src={draft.images[0]}
+                                                    video={draft.video_url}
+                                                />
                                                 <p className="min-w-0 flex-1 truncate text-sm font-medium text-gray-900">
                                                     {draft.title}
                                                 </p>
@@ -2280,6 +2300,26 @@ export default function Schedule({
                                         )}
                                     </div>
                                 )}
+                                {preview.lead.content_project.images.length ===
+                                    0 &&
+                                    preview.lead.content_project.video_url && (
+                                        <div className="flex justify-center">
+                                            <video
+                                                key={
+                                                    preview.lead.content_project
+                                                        .video_url
+                                                }
+                                                src={
+                                                    preview.lead.content_project
+                                                        .video_url
+                                                }
+                                                controls
+                                                playsInline
+                                                preload="metadata"
+                                                className="max-h-[58vh] w-auto max-w-full rounded-lg border border-gray-200 bg-black"
+                                            />
+                                        </div>
+                                    )}
                                 <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                                     <section className="flex flex-col gap-2">
                                         <div className="flex h-8 items-center justify-between">
