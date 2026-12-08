@@ -29,7 +29,7 @@ class ManagedImageCreditsTest extends TestCase
         $user = $this->premiumUser(['credits' => 5]);
 
         $this->partialMock(CarouselGenerationService::class, function (MockInterface $mock) {
-            $mock->shouldReceive('generateImageWithGemini')->once()->andReturn(self::IMAGE);
+            $mock->shouldReceive('generatePlatformImage')->once()->andReturn(self::IMAGE);
             $mock->shouldNotReceive('generateImage');
         });
 
@@ -46,7 +46,7 @@ class ManagedImageCreditsTest extends TestCase
         $user = $this->premiumUser(['credits' => 0]);
 
         $this->partialMock(CarouselGenerationService::class, function (MockInterface $mock) {
-            $mock->shouldNotReceive('generateImageWithGemini');
+            $mock->shouldNotReceive('generatePlatformImage');
         });
 
         $this->actingAs($user)
@@ -60,7 +60,7 @@ class ManagedImageCreditsTest extends TestCase
         $user = $this->premiumUser(['credits' => 3]);
 
         $this->partialMock(CarouselGenerationService::class, function (MockInterface $mock) {
-            $mock->shouldReceive('generateImageWithGemini')->once()->andThrow(new \RuntimeException('boom'));
+            $mock->shouldReceive('generatePlatformImage')->once()->andThrow(new \RuntimeException('boom'));
         });
 
         $this->actingAs($user)
@@ -100,7 +100,7 @@ class ManagedImageCreditsTest extends TestCase
         $user = $this->premiumUser(['credits' => 1]);
 
         $carousel = $this->mock(CarouselGenerationService::class, function (MockInterface $mock) {
-            $mock->shouldReceive('generateImageWithGemini')->once()->andReturn(self::IMAGE);
+            $mock->shouldReceive('generatePlatformImage')->once()->andReturn(self::IMAGE);
         });
 
         $source = new AiImageSource($carousel, null, $user);
@@ -119,7 +119,7 @@ class ManagedImageCreditsTest extends TestCase
         $user = $this->premiumUser(['credits' => 2]);
 
         $carousel = $this->mock(CarouselGenerationService::class, function (MockInterface $mock) {
-            $mock->shouldReceive('generateImageWithGemini')->once()->andThrow(new \RuntimeException('boom'));
+            $mock->shouldReceive('generatePlatformImage')->once()->andThrow(new \RuntimeException('boom'));
         });
 
         try {
@@ -133,7 +133,7 @@ class ManagedImageCreditsTest extends TestCase
     public function test_job_image_source_never_generates_unmetered(): void
     {
         $carousel = $this->mock(CarouselGenerationService::class, function (MockInterface $mock) {
-            $mock->shouldNotReceive('generateImageWithGemini');
+            $mock->shouldNotReceive('generatePlatformImage');
         });
 
         $this->expectException(ImageSourceException::class);

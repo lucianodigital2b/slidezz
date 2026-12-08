@@ -8,7 +8,8 @@ use App\Models\User;
 use App\Services\AI\CarouselGenerationService;
 
 /**
- * Generates slide backgrounds with Gemini instead of sourcing real photos.
+ * Generates slide backgrounds with AI instead of sourcing real photos: the user's
+ * own Gemini key when set, otherwise the platform driver (1 credit per image).
  *
  * Used when a workspace wants imagery no stock or Pinterest search can produce
  * (a specific person, product, or scene). Images come back as data URIs, which the
@@ -35,7 +36,7 @@ class AiImageSource implements ImageSource
      * The query is a scene description, so each call produces exactly one image and
      * `$excludeUrls` is irrelevant — a fresh generation is never a repeat.
      *
-     * Calls Gemini directly rather than going through
+     * Calls the generator directly rather than going through
      * {@see CarouselGenerationService::generateImage()}: that entry point silently
      * substitutes an Unsplash stock photo when generation fails, which would put a
      * random picture in a carousel the user asked to be AI-generated. Here a failure
@@ -61,7 +62,9 @@ class AiImageSource implements ImageSource
             }
 
             try {
-                $dataUri = $this->carousel->generateImageWithGemini($query, '9:16', $this->byokApiKey);
+                $dataUri = $metered
+                    ? $this->carousel->generatePlatformImage($query, '9:16')
+                    : $this->carousel->generateImageWithGemini($query, '9:16', $this->byokApiKey);
             } catch (\Throwable $e) {
                 if ($metered) {
                     $this->owner->addCredits(1);

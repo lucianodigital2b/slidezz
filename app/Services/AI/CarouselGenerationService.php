@@ -521,7 +521,7 @@ PROMPT;
         \Log::debug('Carousel image prompt', ['prompt' => $prompt, 'aspect_ratio' => $aspectRatio, 'byok' => $byokApiKey !== null]);
 
         $driver = config('services.carousel_image.driver', 'gemini');
-        $usesGenerativeDriver = $byokApiKey !== null || in_array($driver, ['gemini', 'google', 'openai', 'gpt'], true);
+        $usesGenerativeDriver = $byokApiKey !== null || in_array($driver, ['gemini', 'google', 'openai', 'gpt', 'seedream'], true);
 
         try {
             // BYOK always routes to Gemini (the only driver the user supplies a key
@@ -531,8 +531,7 @@ PROMPT;
             }
 
             return match ($driver) {
-                'gemini', 'google' => $this->generateImageWithGemini($prompt, $aspectRatio),
-                'openai', 'gpt' => $this->generateImageWithOpenAi($prompt),
+                'gemini', 'google', 'openai', 'gpt', 'seedream' => $this->generatePlatformImage($prompt, $aspectRatio),
                 default => $this->generateImageWithUnsplash($prompt),
             };
         } catch (\Throwable $e) {
@@ -550,6 +549,21 @@ PROMPT;
 
             return $this->generateImageWithUnsplash($prompt);
         }
+    }
+
+    /**
+     * Generate an image billed to the platform (the user spends a credit), with
+     * the generative driver from `services.carousel_image.driver`. Unlike
+     * generateImage() it never substitutes a stock photo: a failure throws, so
+     * the caller can refund the credit.
+     */
+    public function generatePlatformImage(string $prompt, string $aspectRatio = '4:5'): string
+    {
+        return match (config('services.carousel_image.driver', 'gemini')) {
+            'seedream' => app(SeedreamImageGenerator::class)->generate($prompt, $aspectRatio),
+            'openai', 'gpt' => $this->generateImageWithOpenAi($prompt),
+            default => $this->generateImageWithGemini($prompt, $aspectRatio),
+        };
     }
 
     /**

@@ -90,10 +90,10 @@ class CarouselGenerationController extends Controller
         }
 
         try {
-            // The platform path calls Gemini directly: generateImage() silently falls
-            // back to an Unsplash stock photo, which would charge a credit for it.
+            // The platform path skips generateImage(): it silently falls back to an
+            // Unsplash stock photo, which would charge a credit for it.
             $base64 = $metered
-                ? $this->carouselGenerationService->generateImageWithGemini(
+                ? $this->carouselGenerationService->generatePlatformImage(
                     $validated['prompt'],
                     $validated['aspect_ratio'] ?? '4:5',
                 )

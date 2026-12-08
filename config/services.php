@@ -79,6 +79,16 @@ return [
         'api_key' => env('OPENAI_API_KEY'),
     ],
 
+    'apimart' => [
+        'api_key' => env('APIMART_API_KEY'),
+        'seedream_model' => env('APIMART_SEEDREAM_MODEL', 'seedream-4.0'),
+    ],
+
+    'fal' => [
+        'key' => env('FAL_KEY'),
+        'seedream_endpoint' => env('FAL_SEEDREAM_ENDPOINT', 'fal-ai/bytedance/seedream/v4/text-to-image'),
+    ],
+
     'unsplash' => [
         'access_key' => env('UNSPLASH_ACCESS_KEY'),
     ],
@@ -90,9 +100,15 @@ return [
     ],
 
     'carousel_image' => [
-        // Image generation driver: 'gemini' (gemini-2.5-flash-image, cinematic
-        // subject-accurate), 'openai' (gpt-image-1, paid), or 'unsplash' (free stock search).
+        // Image generation driver for the platform key: 'seedream' (Seedream 4.0 via
+        // APIMart, falling back to fal), 'gemini' (gemini-2.5-flash-image), 'openai'
+        // (gpt-image-1), or 'unsplash' (free stock search). BYOK always uses Gemini.
         'driver' => env('CAROUSEL_IMAGE_DRIVER', 'gemini'),
+        // Seedream providers in order, and the time budget for one image (a web
+        // request must finish inside the server's 60 s limit).
+        'seedream_providers' => env('SEEDREAM_PROVIDERS', 'apimart,fal'),
+        'seedream_budget_seconds' => (int) env('SEEDREAM_BUDGET_SECONDS', 50),
+        'seedream_fallback_reserve_seconds' => (int) env('SEEDREAM_FALLBACK_RESERVE_SECONDS', 20),
         // Kill-switch: cover the onboarding "aha" preview images on the platform key
         // when the user hasn't connected their own Gemini key yet. Treated as marketing
         // spend (CAC) and capped once per user. Off by default.
