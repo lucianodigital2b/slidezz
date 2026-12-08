@@ -1008,20 +1008,6 @@ const pt = {
         saveLabel: (save: string) => `Poupe ${save}`,
         plans: [
             {
-                key: 'weekly',
-                name: 'Semanal',
-                billing_note: 'Pagamento único · Acesso por 7 dias',
-                per_day: '~R$6,84/dia',
-                credits_note: '20 imagens com IA nos 7 dias',
-                features: FEATURES_PT,
-                price_label: 'R$47,90',
-                compare_at: null,
-                save: null,
-                highlighted: false,
-                suffix: '/7 dias',
-                cta: 'Quero o Semanal',
-            },
-            {
                 key: 'monthly',
                 name: 'Mensal',
                 billing_note: 'Cobrado mensalmente · Sem fidelidade',
@@ -1051,7 +1037,7 @@ const pt = {
             },
         ] as PricingCardPlan[],
         footnote:
-            'O Semanal não renova sozinho. Mensal e Anual: cancele quando quiser. Com sua chave Gemini, imagens ilimitadas em qualquer plano.',
+            'Mensal e Anual: cancele quando quiser. Com sua chave Gemini, imagens ilimitadas em qualquer plano.',
     },
     faq: {
         label: '[06] FAQ',
@@ -1311,20 +1297,6 @@ const en: Copy = {
         saveLabel: (save: string) => `Save ${save}`,
         plans: [
             {
-                key: 'weekly',
-                name: 'Weekly',
-                billing_note: 'One-time payment · 7 days of access',
-                per_day: '~$1.41/day',
-                credits_note: '20 AI images for 7 days',
-                features: FEATURES_EN,
-                price_label: '$9.90',
-                compare_at: null,
-                save: null,
-                highlighted: false,
-                suffix: '/7 days',
-                cta: 'Get Weekly',
-            },
-            {
                 key: 'monthly',
                 name: 'Monthly',
                 billing_note: 'Billed monthly · Cancel anytime',
@@ -1354,7 +1326,7 @@ const en: Copy = {
             },
         ],
         footnote:
-            'Weekly does not auto-renew. Monthly and Annual: cancel anytime. With your own Gemini key, images are unlimited on any plan.',
+            'Monthly and Annual: cancel anytime. With your own Gemini key, images are unlimited on any plan.',
     },
     faq: {
         label: '[06] FAQ',

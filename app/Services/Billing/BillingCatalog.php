@@ -54,6 +54,16 @@ class BillingCatalog
     }
 
     /**
+     * Keys of the plans on sale (the ones checkout accepts).
+     *
+     * @return list<string>
+     */
+    public static function listedKeys(): array
+    {
+        return array_keys(array_filter(config('plans'), fn (array $plan): bool => $plan['listed'] ?? true));
+    }
+
+    /**
      * Plans flattened for one currency, keyed by plan key (weekly, monthly,
      * annual), with the localized display text and the currency's price.
      *
@@ -65,6 +75,7 @@ class BillingCatalog
         $locale = $this->locale($currency);
 
         return collect(config('plans'))
+            ->filter(fn (array $plan): bool => $plan['listed'] ?? true)
             ->map(function (array $plan, string $key) use ($currency, $locale): array {
                 $price = $plan['prices'][$currency] ?? [];
 

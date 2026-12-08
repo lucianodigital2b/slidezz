@@ -1614,5 +1614,56 @@
       "create": "Create rule",
       "save": "Save"
     }
+  },
+  "paywall": {
+    "title": "Unlock Slidezz",
+    "greeting": "Hey, {{name}}",
+    "headline_before": "Your ",
+    "headline_em": "viral",
+    "headline_after": " content is ready.",
+    "subtitle": "Everything is ready for you to create the first post now.",
+    "benefits": [
+      "Unlimited AI carousels in your brand style",
+      "Recreate any TikTok viral from the link",
+      "Slideshow TikToks ready to post",
+      "Schedule and publish directly to Instagram",
+      "Slide-by-slide editor and download as PNG, PDF and video"
+    ],
+    "tabs": {
+      "carousel": {
+        "label": "Carousel",
+        "title": "Carousels with your look",
+        "subtitle": "Copy, image and layout in your brand identity."
+      },
+      "tiktok": {
+        "label": "TikTok",
+        "title": "Slideshows ready for TikTok",
+        "subtitle": "Photo, TikTok-style text and slide order in seconds."
+      },
+      "schedule": {
+        "label": "Schedule",
+        "title": "Your week scheduled",
+        "subtitle": "Publish to Instagram without leaving Slidezz."
+      },
+      "breakdown": {
+        "label": "Viral",
+        "title": "Understand why it went viral",
+        "subtitle": "Paste a viral link and get the structure ready to copy."
+      }
+    },
+    "proof": {
+      "label": "Made in Slidezz",
+      "views": "views",
+      "text": "Viral by @kogiversity broken down and recreated in Slidezz."
+    },
+    "save": "Save {{save}}",
+    "best_value": "Best value",
+    "per_week": "/week",
+    "per_month": "/month",
+    "annual_total": "total {{total}}/year",
+    "cta": "Unlock my content",
+    "secure": "Secure payment via Stripe",
+    "cancel_anytime": "Cancel anytime",
+    "logout": "Log out"
   }
 }

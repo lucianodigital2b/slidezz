@@ -32,7 +32,7 @@ class OnboardingControllerTest extends TestCase
                 ->component('Onboarding')
                 ->where('has_profile', false)
                 ->where('preview_images_enabled', false)
-                ->has('plans', 3)
+                ->has('plans', 2) // weekly is off sale
                 ->missing('lifetime')
             );
     }

@@ -39,6 +39,9 @@ $features = [
 return [
 
     'weekly' => [
+        // Off sale since 08/12/2026: kept so passes already sold keep working
+        // (webhook + hasActivePass). Not listed and not purchasable.
+        'listed' => false,
         'mode' => 'pass',
         'pass_days' => 7,
         'credits_per_cycle' => (int) env('PLAN_WEEKLY_CREDITS', 20),

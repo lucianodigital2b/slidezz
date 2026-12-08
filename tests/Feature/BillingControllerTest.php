@@ -79,7 +79,7 @@ class BillingControllerTest extends TestCase
         $this->actingAs($user)
             ->get(route('billing.edit'))
             ->assertInertia(fn ($page) => $page
-                ->has('plans.weekly')
+                ->missing('plans.weekly')
                 ->has('plans.monthly')
                 ->has('plans.annual')
                 // Plans are flattened per currency by BillingCatalog.

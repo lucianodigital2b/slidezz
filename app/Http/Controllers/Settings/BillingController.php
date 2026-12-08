@@ -51,7 +51,7 @@ class BillingController extends Controller
     public function subscribe(Request $request, BillingCatalog $catalog, PlanCheckout $planCheckout): \Symfony\Component\HttpFoundation\Response
     {
         $request->validate([
-            'plan' => ['required', 'string', 'in:'.implode(',', array_keys(config('plans')))],
+            'plan' => ['required', 'string', 'in:'.implode(',', BillingCatalog::listedKeys())],
         ]);
 
         try {

@@ -40,15 +40,14 @@ class BillingCatalogTest extends TestCase
 
         $plans = $this->catalog->plans('brl');
 
-        $this->assertSame(['weekly', 'monthly', 'annual'], array_keys($plans));
+        // The weekly pass is off sale (listed => false), so it is not offered.
+        $this->assertSame(['monthly', 'annual'], array_keys($plans));
         $this->assertSame('R$297,90', $plans['annual']['price_label']);
         $this->assertSame('price_annual_brl', $plans['annual']['price_id']);
         $this->assertSame('R$1.174,80', $plans['annual']['compare_at']);
         $this->assertTrue($plans['annual']['highlighted']);
         $this->assertSame('brl', $plans['annual']['currency']);
         $this->assertSame('Anual', $plans['annual']['name']);
-        $this->assertSame('pass', $plans['weekly']['mode']);
-        $this->assertNull($plans['weekly']['compare_at']);
         $this->assertNotEmpty($plans['monthly']['features']);
     }
 
@@ -56,9 +55,14 @@ class BillingCatalogTest extends TestCase
     {
         $plans = $this->catalog->plans('usd');
 
-        $this->assertSame('Weekly', $plans['weekly']['name']);
-        $this->assertSame('$9.90', $plans['weekly']['price_label']);
+        $this->assertSame('Monthly', $plans['monthly']['name']);
+        $this->assertSame('$19.90', $plans['monthly']['price_label']);
         $this->assertSame('50 AI images per month', $plans['monthly']['credits_note']);
+    }
+
+    public function test_only_plans_on_sale_are_accepted_at_checkout(): void
+    {
+        $this->assertSame(['monthly', 'annual'], BillingCatalog::listedKeys());
     }
 
     public function test_packs_are_flattened_for_the_given_currency(): void

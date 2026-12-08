@@ -1584,5 +1584,56 @@
       "create": "Criar regra",
       "save": "Salvar"
     }
+  },
+  "paywall": {
+    "title": "Desbloqueie o Slidezz",
+    "greeting": "Olá, {{name}}",
+    "headline_before": "Seu conteúdo ",
+    "headline_em": "viral",
+    "headline_after": " está pronto.",
+    "subtitle": "Tudo pronto pra você criar o primeiro post agora.",
+    "benefits": [
+      "Carrosséis ilimitados com IA, no estilo da sua marca",
+      "Recrie qualquer viral do TikTok a partir do link",
+      "TikToks em slideshow prontos pra postar",
+      "Agende e publique direto no Instagram",
+      "Editor slide a slide e download em PNG, PDF e vídeo"
+    ],
+    "tabs": {
+      "carousel": {
+        "label": "Carrossel",
+        "title": "Carrosséis com a sua cara",
+        "subtitle": "Texto, imagem e layout na identidade da sua marca."
+      },
+      "tiktok": {
+        "label": "TikTok",
+        "title": "Slideshows prontos pro TikTok",
+        "subtitle": "Foto, texto no estilo TikTok e ordem dos slides em segundos."
+      },
+      "schedule": {
+        "label": "Agenda",
+        "title": "Sua semana agendada",
+        "subtitle": "Publique no Instagram sem sair do Slidezz."
+      },
+      "breakdown": {
+        "label": "Viral",
+        "title": "Entenda por que viralizou",
+        "subtitle": "Cole o link de um viral e receba a estrutura pronta pra copiar."
+      }
+    },
+    "proof": {
+      "label": "Feito no Slidezz",
+      "views": "views",
+      "text": "Viral do @kogiversity desmontado e recriado no Slidezz."
+    },
+    "save": "Economize {{save}}",
+    "best_value": "Melhor custo",
+    "per_week": "/semana",
+    "per_month": "/mês",
+    "annual_total": "total {{total}}/ano",
+    "cta": "Desbloquear meu conteúdo",
+    "secure": "Pagamento seguro via Stripe",
+    "cancel_anytime": "Cancele quando quiser",
+    "logout": "Sair da conta"
   }
 }

@@ -14,6 +14,13 @@ class DashboardController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+
+        // Hard paywall: without a plan the dashboard is a fake, skeleton-only
+        // page behind a modal that cannot be closed (see EnsurePremiumAccess).
+        if (config('services.paywall.hard') && ! $user->hasPremiumAccess() && ! $user->canSeeInternalTools()) {
+            return Inertia::render('Paywall');
+        }
+
         $showWelcome = $user->welcome_shown_at === null;
 
         if ($showWelcome) {

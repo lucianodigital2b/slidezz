@@ -79,6 +79,13 @@ return [
         'api_key' => env('OPENAI_API_KEY'),
     ],
 
+    'paywall' => [
+        // Hard paywall (Dalea-style): without a plan, /dashboard shows a fake
+        // dashboard behind a modal that cannot be closed and every other app page
+        // redirects there. HARD_PAYWALL=false brings back the soft paywall.
+        'hard' => (bool) env('HARD_PAYWALL', true),
+    ],
+
     'apimart' => [
         'api_key' => env('APIMART_API_KEY'),
         'seedream_model' => env('APIMART_SEEDREAM_MODEL', 'seedream-4.0'),

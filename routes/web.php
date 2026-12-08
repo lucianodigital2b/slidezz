@@ -31,6 +31,7 @@ use App\Http\Controllers\ViralBreakdownController;
 use App\Http\Middleware\EnsureCanPost;
 use App\Http\Middleware\EnsureInternalUser;
 use App\Http\Middleware\EnsureOnboardingComplete;
+use App\Http\Middleware\EnsurePremiumAccess;
 use App\Http\Middleware\RedirectBasedOnCountry;
 use App\Models\SlideProject;
 use Illuminate\Support\Facades\Route;
@@ -104,7 +105,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:30,1')->name('onboarding.preview.image');
 });
 
-Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class])->group(function () {
+Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class, EnsurePremiumAccess::class])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // AI generator entry: "Ideias do dia" — picks brand-DNA ideas or a custom topic.
