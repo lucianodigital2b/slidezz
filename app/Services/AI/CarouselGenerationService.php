@@ -191,6 +191,17 @@ PROMPT;
             ],
         ];
 
+        // Niche templates (niche-*) put one bright, true-to-life portrait of a
+        // professional of that niche on the cover, like a real creator's photo.
+        if (str_starts_with($template, 'niche-')) {
+            return array_merge($base, [
+                'art_style' => 'Photorealistic lifestyle portrait of a real-looking professional at work, authentic Instagram creator photo',
+                'key_light' => 'soft natural window light on the face',
+                'color_grade' => 'clean, bright, true-to-life color',
+                'grain' => 'clean, minimal grain',
+            ]);
+        }
+
         return array_merge($base, $byTemplate[$template] ?? []);
     }
 
@@ -411,7 +422,9 @@ PROMPT;
             'autoridade-cientifica' => 'scientific authority proves a surprising result with clear cause hook',
         ];
 
-        $tone = $tones[$template] ?? $template;
+        $tone = $tones[$template] ?? (str_starts_with($template, 'niche-')
+            ? 'practical, expert, close-to-the-audience voice of a professional in the '.str_replace('-', ' ', substr($template, 6)).' niche, plain words and concrete tips'
+            : $template);
 
         if (empty($archetype)) {
             return $tone;

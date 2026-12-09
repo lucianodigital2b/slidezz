@@ -2,6 +2,8 @@ import { Slide, SlideEl, ShapeEl, PathEl, TextEl, ImageEl, GradientEl, ProfileBa
 import { uid, SHADOW_DEFAULTS, fitTextFontSize, resolveAccessibleHighlightColor, getSafeAreaBounds } from './utils';
 import { SlideTemplate, ContentBand, createTicketShape, ticketRect, buildTicketCorners, buildEditorialHeaderElements } from './templates';
 import { LayoutType, LAYOUT_DEFINITIONS, computeSafeArea } from './layouts';
+import { decorateNicheSlide } from './nicheTemplates';
+import { getNicheSkin } from '@/lib/niche-templates';
 
 export type ImageMode = 'none' | 'background' | 'grid' | 'alternate' | 'mixed';
 
@@ -48,6 +50,8 @@ export interface BuildContext {
     format: Format;
     badgeIdentity: BadgeIdentity;
     brand: BrandInfo;
+    /** Language of the slide chrome (niche tag, swipe cue, save button). Defaults to 'pt'. */
+    lang?: 'pt' | 'en';
 }
 
 /** A full-bleed slide whose only content is a user-supplied image (the final CTA). */
@@ -285,7 +289,24 @@ export function buildSlideFromData(
             }
             : layout;
 
-        const scene = template.buildSceneFromLayout(content, layoutForScene, slideH, slideIndex, totalSlides, contentBand);
+        let scene = template.buildSceneFromLayout(content, layoutForScene, slideH, slideIndex, totalSlides, contentBand);
+
+        // Niche templates: photo cover, flat content slides and a solid CTA, with the
+        // niche tag, counter, swipe cue and save button laid on top.
+        const nicheSkin = getNicheSkin(template.id);
+
+        if (nicheSkin) {
+            scene = decorateNicheSlide(scene, {
+                skin: nicheSkin,
+                slideIndex,
+                totalSlides,
+                slideH,
+                hasPhoto: Boolean(bgBase64),
+                title: data.title,
+                description: data.description ?? '',
+                lang: ctx.lang ?? 'pt',
+            });
+        }
 
         // Ticket template: the serif title/body is already laid out. Drop a ticket-shaped
         // surface behind it (workspace brand color on the cover, white on inner slides),

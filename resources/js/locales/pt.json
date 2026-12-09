@@ -924,6 +924,86 @@
       "editorial-press": {
         "name": "Editorial Press",
         "description": "Carrossel editorial: slides alternando entre a cor do seu workspace e um neutro contrastante, título grotesco pesado (e uma serifada de alto contraste nos slides reflexivos), palavra-chave destacada no seu accent, chip de perfil na capa e um header corrido (fonte · @handle · mês). Fotos em tela cheia ou em cards."
+      },
+      "niche-advocacia": {
+        "name": "Advocacia",
+        "description": "Carrossel elegante para advogados e escritórios de direito"
+      },
+      "niche-medicina": {
+        "name": "Medicina",
+        "description": "Template confiável para médicos e clínicas"
+      },
+      "niche-nutricao": {
+        "name": "Nutrição",
+        "description": "Visual acolhedor para nutricionistas e coaches de saúde"
+      },
+      "niche-psicologia": {
+        "name": "Psicologia",
+        "description": "Layout sereno para psicólogos e terapeutas"
+      },
+      "niche-odontologia": {
+        "name": "Odontologia",
+        "description": "Estilo limpo para dentistas e clínicas odontológicas"
+      },
+      "niche-fitness": {
+        "name": "Fitness",
+        "description": "Alta energia para personal trainers e academias"
+      },
+      "niche-estetica": {
+        "name": "Estética",
+        "description": "Elegante para clínicas de estética e beleza"
+      },
+      "niche-cabelo": {
+        "name": "Cabelo",
+        "description": "Moderno para salões de beleza e cabeleireiros"
+      },
+      "niche-moda": {
+        "name": "Moda",
+        "description": "Sofisticado para marcas de moda e joias"
+      },
+      "niche-imobiliaria": {
+        "name": "Imobiliária",
+        "description": "Profissional para corretores e imobiliárias"
+      },
+      "niche-financas": {
+        "name": "Finanças",
+        "description": "Confiança para consultores financeiros e investidores"
+      },
+      "niche-marketing": {
+        "name": "Marketing",
+        "description": "Estratégico para agências e consultores de marketing"
+      },
+      "niche-empreendedorismo": {
+        "name": "Empreendedorismo",
+        "description": "Inspirador para mentores e empresários"
+      },
+      "niche-vendas": {
+        "name": "Vendas",
+        "description": "Persuasivo para vendedores e equipes comerciais"
+      },
+      "niche-educacao": {
+        "name": "Educação",
+        "description": "Claro para professores e criadores de cursos"
+      },
+      "niche-idiomas": {
+        "name": "Idiomas",
+        "description": "Comunicativo para professores de línguas"
+      },
+      "niche-ia": {
+        "name": "IA",
+        "description": "Futurista para criadores de conteúdo sobre inteligência artificial"
+      },
+      "niche-gastronomia": {
+        "name": "Gastronomia",
+        "description": "Saboroso para chefs e restaurantes"
+      },
+      "niche-pets": {
+        "name": "Pets",
+        "description": "Acolhedor para veterinários e marcas pet"
+      },
+      "niche-turismo": {
+        "name": "Turismo",
+        "description": "Inspirador para agências de viagem e criadores de conteúdo"
       }
     },
     "archetypes": {
@@ -1635,5 +1715,29 @@
     "secure": "Pagamento seguro via Stripe",
     "cancel_anytime": "Cancele quando quiser",
     "logout": "Sair da conta"
+  },
+  "templateGallery": {
+    "title": "Templates prontos pro seu nicho",
+    "subtitle": "Escolha um modelo e personalize com seu conteúdo.",
+    "searchPlaceholder": "Buscar template...",
+    "inUse": "Em uso",
+    "use": "Usar este template",
+    "close": "Fechar",
+    "empty": "Nenhum template encontrado.",
+    "categories": {
+      "all": "Todos",
+      "saude": "Saúde",
+      "negocios": "Negócios",
+      "beleza": "Beleza",
+      "lifestyle": "Lifestyle",
+      "educacao": "Educação",
+      "tech": "Tech",
+      "classic": "Clássicos"
+    },
+    "roles": {
+      "cover": "Capa",
+      "content": "Conteúdo",
+      "cta": "CTA"
+    }
   }
 }

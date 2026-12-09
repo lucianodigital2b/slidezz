@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Align, BadgeStyle, PathEl, ShapeEl, SLIDE_W, SlideCorners, SlideEl, TextEl } from './types';
 import { SHADOW_DEFAULTS, fitTextFontSize, measuredTextHeight, uid } from './utils';
 import { LayoutDefinition, LayoutType, computeSafeArea } from './layouts';
+import { buildNicheTemplate } from './nicheTemplates';
+import { NICHE_SKINS } from '@/lib/niche-templates';
 
 /**
  * An absolute (px) vertical band that generated content must stay within. Used to
@@ -1721,6 +1723,8 @@ export const SLIDE_TEMPLATES: SlideTemplate[] = [
             return buildSceneFromLayoutGeneric(this as SlideTemplate, content, editorialLayout, slideH, slideIndex, contentBand);
         },
     },
+    // Niche templates: one photo-cover / white-content / solid-CTA layout, skinned per niche.
+    ...NICHE_SKINS.map(buildNicheTemplate),
 ];
 
 export function TemplatePreview({ id }: { id: string }) {

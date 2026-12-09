@@ -1,5 +1,7 @@
-/** Carousel templates offered by the AI wizard (labels live in createCarousel.templates.<id>). */
-export const TEMPLATE_IDS = [
+import { NICHE_TEMPLATE_IDS } from './niche-templates';
+
+/** The hand-built classic templates (labels live in createCarousel.templates.<id>). */
+export const CLASSIC_TEMPLATE_IDS = [
     'editorial-press',
     'noir-manifesto',
     'dark-cards',
@@ -10,7 +12,10 @@ export const TEMPLATE_IDS = [
     'ticket',
 ] as const;
 
-export type TemplateId = (typeof TEMPLATE_IDS)[number];
+/** Carousel templates offered by the AI wizard: the classics, then the niche skins. */
+export const TEMPLATE_IDS: readonly string[] = [...CLASSIC_TEMPLATE_IDS, ...NICHE_TEMPLATE_IDS];
+
+export type TemplateId = string;
 
 /** Template pre-selected when the workspace has no saved choice. */
 export const DEFAULT_TEMPLATE_ID: TemplateId = 'editorial-press';

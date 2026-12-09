@@ -5,6 +5,7 @@ import CarouselGenerationController from '@/actions/App/Http/Controllers/Carouse
 import { Slide, Format, FORMATS } from '../types';
 import { fitTextFontSize } from '../utils';
 import { loadGoogleFont } from '@/utils/google-fonts';
+import { isNicheTemplateId } from '@/lib/niche-templates';
 import { SLIDE_TEMPLATES, resolveTemplateForBrand } from '../templates';
 import { generateLayoutSequenceFromContent, pickLayoutForSlide, slotToBox, TitleFitter } from '../layouts';
 import {
@@ -186,9 +187,12 @@ export function useAiGeneration(
 
         if (shouldGenerateImages) {
             imageResults = await Promise.allSettled(
-                parsedSlides.map(async (s) => {
+                parsedSlides.map(async (s, idx) => {
                     setAiProgress((prev) => [...prev, s.title]);
                     if (!s.imagePrompt) return null;
+                    // Niche templates only show a photo on the cover; the content and CTA
+                    // slides are flat color, so don't spend an image on them.
+                    if (isNicheTemplateId(template?.id) && idx > 0) return null;
                     try {
                         const r = await fetch(CarouselGenerationController.generateImage().url, {
                             method: 'POST',
@@ -229,7 +233,7 @@ export function useAiGeneration(
             }
         }
 
-        const ctx: BuildContext = { format, badgeIdentity, brand };
+        const ctx: BuildContext = { format, badgeIdentity, brand, lang: /portug/i.test(language) ? 'pt' : 'en' };
 
         const newSlides = parsedSlides.map((s, i) => {
             const imgResult = shouldGenerateImages ? imageResults[i] : null;

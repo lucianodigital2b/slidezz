@@ -18,6 +18,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CarouselWizardController from '@/actions/App/Http/Controllers/CarouselWizardController';
+import TemplateGallery from '@/components/dashboard/TemplateGallery';
 import { DEFAULT_TEMPLATE_ID, TEMPLATE_IDS } from '@/lib/carousel-templates';
 
 type Format = 'post' | 'stories';
@@ -540,6 +541,19 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
                     </Link>
                 )}
             </div>
+
+            <TemplateGallery
+                value={template}
+                onSelect={(id) => {
+                    setTemplate(id);
+
+                    if (!imageModeTouched) {
+                        setImageMode(id === 'twitter-x' ? 'grid' : 'mixed');
+                    }
+
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+            />
         </div>
     );
 }
