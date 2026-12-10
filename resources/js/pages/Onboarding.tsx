@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Building2,
@@ -17,7 +17,7 @@ import {
     Users,
     Zap,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLogoIcon from '@/components/app-logo-icon';
 import FadeIn from '@/components/fade-in';
@@ -774,6 +774,19 @@ export default function Onboarding({ has_profile, preview_images_enabled, plans 
 
     const isOnPlansStep = step === PLANS_STEP;
     const isPreviewStep = step === PREVIEW_STEP;
+
+    // Already unlocked (beta tester code from an invite link): no plans to pick,
+    // finish onboarding straight away.
+    const premium = Boolean(
+        (usePage().props as { auth?: { premium_access?: boolean } }).auth
+            ?.premium_access,
+    );
+    useEffect(() => {
+        if (isOnPlansStep && premium && subscribingTo === null) {
+            skipPlans();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOnPlansStep, premium]);
     const isChromeless = isOnPlansStep || isPreviewStep;
 
     const stepComponents: Record<number, React.ReactNode> = {
@@ -792,7 +805,11 @@ export default function Onboarding({ has_profile, preview_images_enabled, plans 
                 onContinue={() => setStep(PLANS_STEP)}
             />
         ),
-        [PLANS_STEP]: <StepPlans plans={plans} onSubscribe={subscribeToPlan} subscribingTo={subscribingTo} onSkip={skipPlans} />,
+        [PLANS_STEP]: premium ? (
+            <div className="flex justify-center py-24"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
+        ) : (
+            <StepPlans plans={plans} onSubscribe={subscribeToPlan} subscribingTo={subscribingTo} onSkip={skipPlans} />
+        ),
     };
 
     return (

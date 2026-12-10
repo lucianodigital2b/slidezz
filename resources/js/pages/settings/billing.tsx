@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { CreditCard, Crown, Download, ExternalLink, Zap } from 'lucide-react';
+import { CreditCard, Crown, Download, ExternalLink, KeyRound, Zap } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import PricingCards from '@/components/pricing/PricingCards';
@@ -46,6 +46,7 @@ interface Props {
     on_trial: boolean;
     invoices: Invoice[];
     pass_expires_at: string | null;
+    beta_expires_at: string | null;
     lifetime_access: boolean;
 }
 
@@ -62,7 +63,7 @@ function statusBadge(subscription: Subscription) {
     return <Badge variant="destructive">Inativo</Badge>;
 }
 
-export default function Billing({ plans, subscription, invoices, pass_expires_at, lifetime_access }: Props) {
+export default function Billing({ plans, subscription, invoices, pass_expires_at, beta_expires_at, lifetime_access }: Props) {
     const [subscribingTo, setSubscribingTo] = useState<string | null>(null);
 
     const subscribeToPlan = (planKey: string) => {
@@ -82,6 +83,9 @@ export default function Billing({ plans, subscription, invoices, pass_expires_at
     const currentPlanKey = subscription?.type ?? subscription?.name ?? null;
     const passUntil = pass_expires_at && new Date(pass_expires_at) > new Date()
         ? new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(pass_expires_at))
+        : null;
+    const betaUntil = beta_expires_at
+        ? new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(beta_expires_at))
         : null;
     const planCards = Object.values(plans).map((plan) => ({ ...plan, suffix: SUFFIX[plan.key], cta: CTA[plan.key] }));
 
@@ -170,6 +174,16 @@ export default function Billing({ plans, subscription, invoices, pass_expires_at
                         <div>
                             <p className="font-semibold">Plano Semanal ativo</p>
                             <p className="text-sm text-muted-foreground">Seu acesso vai até {passUntil}. O Semanal não renova sozinho.</p>
+                        </div>
+                    </div>
+                ) : betaUntil ? (
+                    <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-5">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1A2023]/5">
+                            <KeyRound className="h-4 w-4 text-[#1A1A1A]" />
+                        </div>
+                        <div>
+                            <p className="font-semibold">Acesso beta ativo</p>
+                            <p className="text-sm text-muted-foreground">Seu código de beta tester libera o Slidezz até {betaUntil}. Depois disso, é só escolher um plano abaixo.</p>
                         </div>
                     </div>
                 ) : (

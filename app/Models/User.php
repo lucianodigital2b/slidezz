@@ -43,6 +43,7 @@ class User extends Authenticatable
             'trial_ends_at' => 'datetime',
             'lifetime_access_at' => 'datetime',
             'pass_expires_at' => 'datetime',
+            'beta_expires_at' => 'datetime',
             'credits_refreshed_at' => 'datetime',
             'can_post' => 'boolean',
             // Stored encrypted at rest; the user pastes their own Gemini key for
@@ -166,13 +167,24 @@ class User extends Authenticatable
     }
 
     /**
+     * Whether the user redeemed a beta tester code that has not run out yet
+     * (see BetaCodeRedeemer).
+     */
+    public function hasBetaAccess(): bool
+    {
+        return $this->beta_expires_at?->isFuture() ?? false;
+    }
+
+    /**
      * Whether the user may run the AI generator: lifetime purchase, an active
-     * subscription or an unexpired weekly pass. Signup is free (soft paywall),
-     * only generation is gated.
+     * subscription, an unexpired weekly pass or an unexpired beta code.
      */
     public function hasPremiumAccess(): bool
     {
-        return $this->hasLifetimeAccess() || $this->activePlanKey() !== null || $this->hasActivePass();
+        return $this->hasLifetimeAccess()
+            || $this->hasActivePass()
+            || $this->hasBetaAccess()
+            || $this->activePlanKey() !== null;
     }
 
     /**

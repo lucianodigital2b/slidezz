@@ -43,6 +43,7 @@ class BillingController extends Controller
             'on_trial' => $user->onTrial(),
             'invoices' => $invoices,
             'pass_expires_at' => $user->pass_expires_at?->toIso8601String(),
+            'beta_expires_at' => $user->hasBetaAccess() ? $user->beta_expires_at->toIso8601String() : null,
             'lifetime_access' => $user->hasLifetimeAccess(),
             'stripe_key' => config('cashier.key'),
         ]);

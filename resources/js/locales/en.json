@@ -818,6 +818,7 @@
     }
   },
   "sidebar": {
+    "betaCodes": "Beta codes",
     "breakdowns": "Viral breakdown",
     "profileAnalysis": "Profile analysis",
     "videoScripts": "Video script",
@@ -1741,6 +1742,12 @@
     "per_week": "/week",
     "per_month": "/month",
     "annual_total": "total {{total}}/year",
+    "code": {
+      "open": "I have an access code",
+      "label": "Beta tester code",
+      "submit": "Activate",
+      "invalid_link": "This invite link is invalid, expired or already used."
+    },
     "cta": "Unlock my content",
     "secure": "Secure payment via Stripe",
     "cancel_anytime": "Cancel anytime",

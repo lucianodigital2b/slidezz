@@ -292,6 +292,7 @@
     }
   },
   "sidebar": {
+    "betaCodes": "Códigos beta",
     "breakdowns": "Breakdown de viral",
     "profileAnalysis": "Análise de perfil",
     "videoScripts": "Roteiro de vídeo",
@@ -1711,6 +1712,12 @@
     "per_week": "/semana",
     "per_month": "/mês",
     "annual_total": "total {{total}}/ano",
+    "code": {
+      "open": "Tenho um código de acesso",
+      "label": "Código de beta tester",
+      "submit": "Ativar",
+      "invalid_link": "Esse link de convite é inválido, expirou ou já foi usado."
+    },
     "cta": "Desbloquear meu conteúdo",
     "secure": "Pagamento seguro via Stripe",
     "cancel_anytime": "Cancele quando quiser",

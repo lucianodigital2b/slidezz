@@ -1,5 +1,12 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { ArrowRight, Check, Loader2, Lock, RotateCcw } from 'lucide-react';
+import {
+    ArrowRight,
+    Check,
+    KeyRound,
+    Loader2,
+    Lock,
+    RotateCcw,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -202,6 +209,38 @@ export default function Paywall() {
     const [autoRotate, setAutoRotate] = useState(true);
     const [selectedKey, setSelectedKey] = useState<string>(initialSelected);
     const [submitting, setSubmitting] = useState(false);
+
+    // Beta tester code (see BetaCodeController). ?beta=invalid comes from an
+    // invite link that could not be redeemed.
+    const invalidLink =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('beta') === 'invalid';
+    const [codeOpen, setCodeOpen] = useState(invalidLink);
+    const [code, setCode] = useState('');
+    const [codeError, setCodeError] = useState<string | null>(
+        invalidLink ? t('paywall.code.invalid_link') : null,
+    );
+    const [redeeming, setRedeeming] = useState(false);
+
+    const handleRedeem = (event: React.FormEvent) => {
+        event.preventDefault();
+
+        if (!code.trim()) {
+            return;
+        }
+
+        setRedeeming(true);
+        setCodeError(null);
+        router.post(
+            '/beta/redeem',
+            { code },
+            {
+                onError: (errors) =>
+                    setCodeError(errors.code ?? t('paywall.code.invalid_link')),
+                onFinish: () => setRedeeming(false),
+            },
+        );
+    };
 
     // Only plans on sale reach the page (BillingCatalog drops unlisted ones).
     const planKeys = (['weekly', 'monthly', 'annual'] as const).filter(
@@ -549,6 +588,60 @@ export default function Paywall() {
                                     {t('paywall.cancel_anytime')}
                                 </span>
                             </div>
+
+                            {codeOpen ? (
+                                <form
+                                    onSubmit={handleRedeem}
+                                    className="mt-5 rounded-2xl border border-neutral-200 p-3"
+                                >
+                                    <label
+                                        htmlFor="beta-code"
+                                        className="mb-2 block text-xs font-medium text-neutral-600"
+                                    >
+                                        {t('paywall.code.label')}
+                                    </label>
+                                    <div className="flex gap-2">
+                                        <input
+                                            id="beta-code"
+                                            value={code}
+                                            onChange={(event) => {
+                                                setCode(event.target.value);
+                                                setCodeError(null);
+                                            }}
+                                            placeholder="BETA-XXXXXX"
+                                            autoComplete="off"
+                                            autoCapitalize="characters"
+                                            autoFocus
+                                            className="h-10 min-w-0 flex-1 rounded-full border border-neutral-300 px-4 text-sm tracking-wide uppercase outline-none focus:border-neutral-900"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={redeeming || !code.trim()}
+                                            className="flex h-10 shrink-0 items-center justify-center rounded-full bg-neutral-900 px-4 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50"
+                                        >
+                                            {redeeming ? (
+                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                            ) : (
+                                                t('paywall.code.submit')
+                                            )}
+                                        </button>
+                                    </div>
+                                    {codeError && (
+                                        <p className="mt-2 text-xs text-red-600">
+                                            {codeError}
+                                        </p>
+                                    )}
+                                </form>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => setCodeOpen(true)}
+                                    className="mt-5 flex w-full items-center justify-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900"
+                                >
+                                    <KeyRound className="h-4 w-4" />
+                                    {t('paywall.code.open')}
+                                </button>
+                            )}
 
                             <button
                                 type="button"

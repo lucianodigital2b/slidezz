@@ -4,6 +4,7 @@ use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AppScreenshotController;
 use App\Http\Controllers\AutomationController;
+use App\Http\Controllers\BetaCodeController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CarouselGenerationController;
 use App\Http\Controllers\CarouselWizardController;
@@ -88,7 +89,18 @@ Route::post('meta/event', [MetaEventController::class, 'store'])
 Route::post('checkout', [CheckoutController::class, 'create'])->name('checkout.create');
 Route::get('checkout/success', [CheckoutController::class, 'success'])->name('checkout.success');
 
+// Beta tester invite link: redeems for a logged-in user, or keeps the code in
+// the session through signup/login (RedeemPendingBetaCode).
+Route::get('beta/{code}', [BetaCodeController::class, 'link'])
+    ->where('code', '[A-Za-z0-9-]{4,32}')
+    ->middleware('throttle:30,1')
+    ->name('beta.link');
+
 Route::middleware(['auth', 'verified'])->group(function () {
+    // Beta code typed on the paywall: before the premium gate on purpose.
+    Route::post('beta/redeem', [BetaCodeController::class, 'redeem'])
+        ->middleware('throttle:10,1')->name('beta.redeem');
+
     Route::get('onboarding', [OnboardingController::class, 'show'])->name('onboarding');
     Route::post('onboarding/profile', [OnboardingController::class, 'saveProfile'])->name('onboarding.profile');
     Route::post('onboarding/subscribe', [OnboardingController::class, 'subscribe'])->name('onboarding.subscribe');
@@ -269,6 +281,13 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class, EnsurePr
             Route::get('reports', [ReportController::class, 'index'])->name('reports');
             Route::get('reports/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
         });
+    });
+
+    // Beta tester codes: create and track who redeemed them. Internal tool.
+    Route::middleware(EnsureInternalUser::class)->group(function () {
+        Route::get('beta-codes', [BetaCodeController::class, 'index'])->name('beta-codes.index');
+        Route::post('beta-codes', [BetaCodeController::class, 'store'])->name('beta-codes.store');
+        Route::patch('beta-codes/{betaCode}/toggle', [BetaCodeController::class, 'toggle'])->name('beta-codes.toggle');
     });
 
     // UGC campaign tracker: public-link video tracking, creator payouts, charts. Internal tool.
