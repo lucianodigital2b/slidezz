@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Listeners\HandleStripeWebhookForCredits;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
 use Laravel\Cashier\Events\WebhookReceived;
 use Tests\TestCase;
 
@@ -30,6 +32,33 @@ class CreditWebhookTest extends TestCase
         ]);
 
         (new HandleStripeWebhookForCredits)->handle($event);
+
+        $this->assertEquals(30, $user->fresh()->credits);
+    }
+
+    /**
+     * Listeners in app/Listeners are auto-discovered: registering them again by
+     * hand made every Stripe webhook run twice (double credits, 10/12/2026).
+     */
+    public function test_dispatched_webhook_adds_credits_only_once(): void
+    {
+        Bus::fake();
+        Http::fake();
+        $user = User::factory()->create(['credits' => 0]);
+
+        event(new WebhookReceived([
+            'type' => 'checkout.session.completed',
+            'data' => [
+                'object' => [
+                    'id' => 'cs_test_once',
+                    'metadata' => [
+                        'type' => 'credit_pack',
+                        'credits' => '30',
+                        'user_id' => (string) $user->id,
+                    ],
+                ],
+            ],
+        ]));
 
         $this->assertEquals(30, $user->fresh()->credits);
     }
