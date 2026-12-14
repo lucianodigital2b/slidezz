@@ -104,6 +104,23 @@ class PinterestImageSourceTest extends TestCase
         (new PinterestImageSource)->search('korean skincare', 3);
     }
 
+    public function test_reads_the_csrf_cookie_from_a_lowercase_header(): void
+    {
+        Http::fake([
+            'www.pinterest.com/resource/*' => $this->searchResponse([
+                $this->pin('1', 'https://i.pinimg.com/originals/a.jpg', 1000, 1500),
+            ]),
+            'www.pinterest.com/' => Http::response('<html></html>', 200, [
+                'set-cookie' => ['csrftoken=test-token; Path=/'],
+            ]),
+        ]);
+
+        $results = (new PinterestImageSource)->search('korean skincare', 1);
+
+        $this->assertCount(1, $results);
+        Http::assertSent(fn ($request) => $request->hasHeader('X-CSRFToken', 'test-token'));
+    }
+
     /**
      * @param  list<Response|PromiseInterface>  $searchResponses
      */

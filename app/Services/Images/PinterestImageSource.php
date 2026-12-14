@@ -186,7 +186,8 @@ class PinterestImageSource implements ImageSource
 
             $cookies = [];
 
-            foreach ($response->headers()['Set-Cookie'] ?? [] as $header) {
+            // PSR lookup is case-insensitive: over HTTP/2 Pinterest sends "set-cookie".
+            foreach ($response->toPsrResponse()->getHeader('Set-Cookie') as $header) {
                 [$pair] = explode(';', $header, 2);
                 [$name, $value] = array_pad(explode('=', trim($pair), 2), 2, '');
 
