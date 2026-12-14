@@ -197,6 +197,7 @@ class AgentController extends Controller
     private function conversationList(int $userId): array
     {
         return AgentConversation::where('user_id', $userId)
+            ->has('messages') // MCP drafts have no messages
             ->latest('updated_at')
             ->limit(30)
             ->get()
