@@ -1,20 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Check,
-    GalleryHorizontal,
-    Image as ImageIcon,
-    Languages,
-    Layers,
-    Lightbulb,
-    Link2,
-    Loader2,
-    Palette,
-    PenLine,
-    Smartphone,
-    X,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lightbulb, Link2, Loader2, PenLine, SlidersHorizontal, Smartphone, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CarouselWizardController from '@/actions/App/Http/Controllers/CarouselWizardController';
@@ -24,7 +9,6 @@ import { DEFAULT_TEMPLATE_ID, TEMPLATE_IDS } from '@/lib/carousel-templates';
 type Format = 'post' | 'stories';
 type ImageMode = 'mixed' | 'background' | 'grid' | 'alternate' | 'none';
 type Language = 'Portuguese (Brazil)' | 'English';
-type ChipId = 'format' | 'slideCount' | 'template' | 'imageMode' | 'language';
 
 interface Idea {
     title: string;
@@ -52,62 +36,41 @@ const languageLabel = (value: Language) => (value === 'English' ? 'English' : 'P
 const browserLanguage = (lang: string | undefined): Language =>
     lang?.startsWith('en') ? 'English' : 'Portuguese (Brazil)';
 
-const toolbarButton =
-    'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-[#555550] transition-colors hover:bg-[#F4F3EF]';
+const URL_ONLY = /^https?:\/\/\S+$/;
 
-function OptionChip<T extends string | number>({
-    id,
-    icon: Icon,
+function OptionRow<T extends string | number>({
     label,
     options,
     value,
     optionLabel,
-    open,
-    onToggle,
     onSelect,
 }: {
-    id: ChipId;
-    icon: LucideIcon;
     label: string;
     options: readonly T[];
     value: T;
     optionLabel: (option: T) => string;
-    open: boolean;
-    onToggle: (id: ChipId) => void;
     onSelect: (option: T) => void;
 }) {
     return (
-        <div className="relative">
-            <button
-                type="button"
-                onClick={() => onToggle(id)}
-                aria-expanded={open}
-                aria-haspopup="listbox"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F3EF] px-3 py-1.5 text-[13px] font-medium text-[#1A1A1A] transition-colors hover:bg-[#ECEAE4]"
-            >
-                <Icon className="size-3.5" />
-                <span>{label}</span>
-            </button>
-            {open && (
-                <div
-                    role="listbox"
-                    className="absolute left-0 z-30 mt-2 max-h-72 min-w-44 overflow-y-auto rounded-2xl border border-[#E8E7E2] bg-white p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.10)]"
-                >
-                    {options.map((option) => (
-                        <button
-                            key={String(option)}
-                            type="button"
-                            role="option"
-                            aria-selected={option === value}
-                            onClick={() => onSelect(option)}
-                            className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm whitespace-nowrap text-[#1A1A1A] hover:bg-[#F4F3EF]"
-                        >
-                            <span>{optionLabel(option)}</span>
-                            {option === value && <Check className="size-4" />}
-                        </button>
-                    ))}
-                </div>
-            )}
+        <div>
+            <p className="mb-1.5 text-xs font-medium text-[#888880]">{label}</p>
+            <div className="flex flex-wrap gap-1.5">
+                {options.map((option) => (
+                    <button
+                        key={String(option)}
+                        type="button"
+                        aria-pressed={option === value}
+                        onClick={() => onSelect(option)}
+                        className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                            option === value
+                                ? 'bg-[#1A1A1A] text-white'
+                                : 'bg-[#F4F3EF] text-[#1A1A1A] hover:bg-[#ECEAE4]'
+                        }`}
+                    >
+                        {optionLabel(option)}
+                    </button>
+                ))}
+            </div>
         </div>
     );
 }
@@ -122,7 +85,6 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
 
     const [text, setText] = useState('');
     const [linkUrl, setLinkUrl] = useState('');
-    const [showLinkInput, setShowLinkInput] = useState(false);
     const [showInspiration, setShowInspiration] = useState(false);
     const [ideas, setIdeas] = useState<Idea[] | null>(null);
     const [ideasLoading, setIdeasLoading] = useState(false);
@@ -137,30 +99,30 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
     const [pickedLanguage, setPickedLanguage] = useState<Language | null>(null);
     const language = pickedLanguage ?? browserLanguage(i18n.language);
 
-    const [popoverOpen, setPopoverOpen] = useState<ChipId | null>(null);
+    const [settingsOpen, setSettingsOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-    const chipsRef = useRef<HTMLDivElement | null>(null);
+    const settingsRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
         textareaRef.current?.focus();
     }, []);
 
     useEffect(() => {
-        if (!popoverOpen) {
+        if (!settingsOpen) {
             return;
         }
 
         const handleMouseDown = (event: MouseEvent) => {
-            if (chipsRef.current && !chipsRef.current.contains(event.target as Node)) {
-                setPopoverOpen(null);
+            if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
+                setSettingsOpen(false);
             }
         };
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
-                setPopoverOpen(null);
+                setSettingsOpen(false);
             }
         };
 
@@ -171,7 +133,7 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
             document.removeEventListener('mousedown', handleMouseDown);
             document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [popoverOpen]);
+    }, [settingsOpen]);
 
     const fetchIdeas = async () => {
         if (ideasLoaded.current || ideasLoading) {
@@ -200,9 +162,16 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
         void fetchIdeas();
     };
 
-    const togglePopover = (chip: ChipId) => {
-        setPopoverOpen((current) => (current === chip ? null : chip));
+    const pickTemplate = (id: string) => {
+        setTemplate(id);
+
+        if (!imageModeTouched) {
+            setImageMode(id === 'twitter-x' ? 'grid' : 'mixed');
+        }
     };
+
+    const imageModeLabel = (mode: ImageMode) =>
+        t(mode === 'none' ? 'slideEditor.ai.imageMode.none' : `slideEditor.ai.imageMode.${mode}Short`);
 
     const hostname = (url: string) => {
         try {
@@ -212,13 +181,10 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
         }
     };
 
-    const clearLink = () => {
-        setLinkUrl('');
-        setShowLinkInput(false);
-    };
-
     const handleSubmit = async () => {
-        const link = linkUrl.trim();
+        // A link typed (not pasted) into the box is still a link.
+        const typedLink = !linkUrl.trim() && URL_ONLY.test(text.trim()) ? text.trim() : '';
+        const link = linkUrl.trim() || typedLink;
 
         if (submitting || (!text.trim() && !link)) {
             return;
@@ -227,7 +193,7 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
         setSubmitting(true);
         setError(null);
 
-        let topic = text.trim();
+        let topic = typedLink ? '' : text.trim();
         let title = '';
 
         if (link) {
@@ -298,6 +264,11 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
     };
 
     const submitDisabled = submitting || (!text.trim() && !linkUrl.trim());
+    const settingsSummary = [
+        t(`dashboard.composer.format.${format}`),
+        t('dashboard.composer.slides', { count: slideCount }),
+        t(`createCarousel.templates.${template}.name`),
+    ].join(' · ');
 
     return (
         <div className="mx-auto max-w-[980px] px-6 pt-14 pb-10 sm:px-10">
@@ -306,71 +277,46 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
             </h1>
             <p className="mt-2 text-center text-[15px] text-[#6B6B66]">{t('dashboard.composer.subtitle')}</p>
 
-            <div className="mt-8 rounded-[28px] bg-white p-5 shadow-[0_2px_6px_rgba(17,17,17,0.04),0_12px_32px_rgba(17,17,17,0.06)] sm:p-6">
-                <div className="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setShowLinkInput((prev) => !prev)}
-                        aria-expanded={showLinkInput}
-                        className={toolbarButton}
-                    >
-                        <Link2 className="size-4" />
-                        {t('dashboard.composer.link')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={toggleInspiration}
-                        aria-expanded={showInspiration}
-                        className={toolbarButton}
-                    >
-                        <Lightbulb className="size-4" />
-                        {t('dashboard.composer.inspiration')}
-                    </button>
-                    {linkUrl && !showLinkInput && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1A2023]/20 py-1 pr-1.5 pl-3 text-[13px] font-medium text-[#1A1A1A]">
-                            <Link2 className="size-3.5" />
-                            {hostname(linkUrl)}
-                            <button
-                                type="button"
-                                onClick={() => setLinkUrl('')}
-                                aria-label={t('dashboard.composer.removeLink')}
-                                className="flex size-5 items-center justify-center rounded-full hover:bg-black/10"
-                            >
-                                <X className="size-3.5" />
-                            </button>
-                        </span>
-                    )}
-                </div>
-
-                {showLinkInput && (
-                    <div className="mt-3 flex items-center gap-2">
-                        <input
-                            type="url"
-                            value={linkUrl}
-                            autoFocus
-                            onChange={(event) => setLinkUrl(event.target.value)}
-                            onKeyDown={(event) => {
-                                if (event.key === 'Enter') {
-                                    event.preventDefault();
-                                    setShowLinkInput(false);
-                                }
-                            }}
-                            placeholder={t('dashboard.composer.linkPlaceholder')}
-                            className="min-w-0 flex-1 rounded-xl border border-[#E8E7E2] px-4 py-2.5 text-sm text-[#1A1A1A] outline-none transition-colors placeholder-[#9A9A94] focus:border-[#CFCEC8]"
-                        />
+            <div className="mt-8 rounded-[28px] bg-white p-4 shadow-[0_2px_6px_rgba(17,17,17,0.04),0_12px_32px_rgba(17,17,17,0.06)] sm:p-5">
+                {linkUrl && (
+                    <span className="mb-1 ml-2 inline-flex items-center gap-1.5 rounded-full bg-[#F4F3EF] py-1 pr-1.5 pl-3 text-[13px] font-medium text-[#1A1A1A]">
+                        <Link2 className="size-3.5" />
+                        {hostname(linkUrl)}
                         <button
                             type="button"
-                            onClick={clearLink}
+                            onClick={() => setLinkUrl('')}
                             aria-label={t('dashboard.composer.removeLink')}
-                            className="flex size-9 items-center justify-center rounded-full text-[#6B6B66] hover:bg-[#F4F3EF] hover:text-[#1A1A1A]"
+                            className="flex size-5 items-center justify-center rounded-full hover:bg-black/10"
                         >
-                            <X className="size-4" />
+                            <X className="size-3.5" />
                         </button>
-                    </div>
+                    </span>
                 )}
 
+                <textarea
+                    ref={textareaRef}
+                    value={text}
+                    onChange={(event) => setText(event.target.value)}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                            event.preventDefault();
+                            void handleSubmit();
+                        }
+                    }}
+                    onPaste={(event) => {
+                        const pasted = event.clipboardData.getData('text').trim();
+
+                        if (URL_ONLY.test(pasted)) {
+                            event.preventDefault();
+                            setLinkUrl(pasted);
+                        }
+                    }}
+                    placeholder={t('dashboard.composer.placeholder')}
+                    className="min-h-[96px] w-full resize-none border-0 bg-transparent px-3 py-2 text-[15px] text-[#1A1A1A] shadow-none outline-none placeholder-[#9A9A94] focus:ring-0 focus:outline-none"
+                />
+
                 {showInspiration && (
-                    <div className="mt-3">
+                    <div className="mb-3 px-2">
                         {ideasLoading || ideas === null ? (
                             <div className="flex flex-wrap gap-2">
                                 {[0, 1, 2].map((index) => (
@@ -400,116 +346,100 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
                     </div>
                 )}
 
-                <textarea
-                    ref={textareaRef}
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                            event.preventDefault();
-                            void handleSubmit();
-                        }
-                    }}
-                    onPaste={(event) => {
-                        const pasted = event.clipboardData.getData('text').trim();
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1">
+                        <div ref={settingsRef} className="relative min-w-0">
+                            <button
+                                type="button"
+                                onClick={() => setSettingsOpen((prev) => !prev)}
+                                aria-expanded={settingsOpen}
+                                className="inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-[#555550] transition-colors hover:bg-[#F4F3EF] hover:text-[#1A1A1A]"
+                            >
+                                <SlidersHorizontal className="size-3.5 shrink-0" />
+                                <span className="truncate">{settingsSummary}</span>
+                                <ChevronDown
+                                    className={`size-3.5 shrink-0 transition-transform ${settingsOpen ? 'rotate-180' : ''}`}
+                                />
+                            </button>
 
-                        if (/^https?:\/\/\S+$/.test(pasted)) {
-                            event.preventDefault();
-                            setLinkUrl(pasted);
-                            setShowLinkInput(false);
-                        }
-                    }}
-                    placeholder={t('dashboard.composer.placeholder')}
-                    className="mt-3 min-h-[96px] w-full resize-none border-0 bg-transparent px-3 py-2 text-[15px] text-[#1A1A1A] shadow-none outline-none placeholder-[#9A9A94] focus:ring-0 focus:outline-none"
-                />
+                            {settingsOpen && (
+                                <div className="absolute left-0 z-30 mt-2 flex w-[min(360px,calc(100vw-3rem))] flex-col gap-4 rounded-2xl border border-[#E8E7E2] bg-white p-4 shadow-[0_16px_40px_rgba(0,0,0,0.10)]">
+                                    <OptionRow
+                                        label={t('dashboard.composer.settings.format')}
+                                        options={FORMAT_OPTIONS}
+                                        value={format}
+                                        optionLabel={(option) => t(`dashboard.composer.format.${option}`)}
+                                        onSelect={setFormat}
+                                    />
+                                    <OptionRow
+                                        label={t('dashboard.composer.settings.slides')}
+                                        options={SLIDE_COUNT_OPTIONS}
+                                        value={slideCount}
+                                        optionLabel={String}
+                                        onSelect={setSlideCount}
+                                    />
+                                    <OptionRow
+                                        label={t('dashboard.composer.settings.images')}
+                                        options={IMAGE_MODE_OPTIONS}
+                                        value={imageMode}
+                                        optionLabel={imageModeLabel}
+                                        onSelect={(option) => {
+                                            setImageMode(option);
+                                            setImageModeTouched(true);
+                                        }}
+                                    />
+                                    <OptionRow
+                                        label={t('dashboard.composer.settings.language')}
+                                        options={LANGUAGE_OPTIONS}
+                                        value={language}
+                                        optionLabel={languageLabel}
+                                        onSelect={setPickedLanguage}
+                                    />
+                                    <div className="flex items-center justify-between gap-3 border-t border-[#F0EFEA] pt-3 text-[13px]">
+                                        <span className="min-w-0 truncate text-[#888880]">
+                                            {t('dashboard.composer.settings.template')}:{' '}
+                                            <span className="font-medium text-[#1A1A1A]">
+                                                {t(`createCarousel.templates.${template}.name`)}
+                                            </span>
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSettingsOpen(false);
+                                                document
+                                                    .getElementById('template-gallery')
+                                                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                            }}
+                                            className="shrink-0 font-medium text-[#1A1A1A] underline underline-offset-2 hover:text-[#555550]"
+                                        >
+                                            {t('dashboard.composer.settings.changeTemplate')}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <div ref={chipsRef} className="flex flex-wrap gap-2">
-                        <OptionChip
-                            id="format"
-                            icon={Layers}
-                            label={t(`dashboard.composer.format.${format}`)}
-                            options={FORMAT_OPTIONS}
-                            value={format}
-                            optionLabel={(option) => t(`dashboard.composer.format.${option}`)}
-                            open={popoverOpen === 'format'}
-                            onToggle={togglePopover}
-                            onSelect={(option) => {
-                                setFormat(option);
-                                setPopoverOpen(null);
-                            }}
-                        />
-                        <OptionChip
-                            id="slideCount"
-                            icon={GalleryHorizontal}
-                            label={t('dashboard.composer.slides', { count: slideCount })}
-                            options={SLIDE_COUNT_OPTIONS}
-                            value={slideCount}
-                            optionLabel={(option) => t('dashboard.composer.slides', { count: option })}
-                            open={popoverOpen === 'slideCount'}
-                            onToggle={togglePopover}
-                            onSelect={(option) => {
-                                setSlideCount(option);
-                                setPopoverOpen(null);
-                            }}
-                        />
-                        <OptionChip
-                            id="template"
-                            icon={Palette}
-                            label={t(`createCarousel.templates.${template}.name`)}
-                            options={TEMPLATE_IDS as readonly string[]}
-                            value={template}
-                            optionLabel={(option) => t(`createCarousel.templates.${option}.name`)}
-                            open={popoverOpen === 'template'}
-                            onToggle={togglePopover}
-                            onSelect={(option) => {
-                                setTemplate(option);
-
-                                if (!imageModeTouched) {
-                                    setImageMode(option === 'twitter-x' ? 'grid' : 'mixed');
-                                }
-
-                                setPopoverOpen(null);
-                            }}
-                        />
-                        <OptionChip
-                            id="imageMode"
-                            icon={ImageIcon}
-                            label={t(`slideEditor.ai.imageMode.${imageMode}`)}
-                            options={IMAGE_MODE_OPTIONS}
-                            value={imageMode}
-                            optionLabel={(option) => t(`slideEditor.ai.imageMode.${option}`)}
-                            open={popoverOpen === 'imageMode'}
-                            onToggle={togglePopover}
-                            onSelect={(option) => {
-                                setImageMode(option);
-                                setImageModeTouched(true);
-                                setPopoverOpen(null);
-                            }}
-                        />
-                        <OptionChip
-                            id="language"
-                            icon={Languages}
-                            label={languageLabel(language)}
-                            options={LANGUAGE_OPTIONS}
-                            value={language}
-                            optionLabel={languageLabel}
-                            open={popoverOpen === 'language'}
-                            onToggle={togglePopover}
-                            onSelect={(option) => {
-                                setPickedLanguage(option);
-                                setPopoverOpen(null);
-                            }}
-                        />
+                        <button
+                            type="button"
+                            onClick={toggleInspiration}
+                            aria-expanded={showInspiration}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-[#F4F3EF] hover:text-[#1A1A1A] ${
+                                showInspiration ? 'bg-[#F4F3EF] text-[#1A1A1A]' : 'text-[#555550]'
+                            }`}
+                        >
+                            <Lightbulb className="size-3.5" />
+                            {t('dashboard.composer.inspiration')}
+                        </button>
                     </div>
 
                     <button
                         type="button"
                         onClick={() => void handleSubmit()}
                         disabled={submitDisabled}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1A1A1A] py-2.5 pr-6 pl-2.5 text-sm font-bold text-white transition-colors hover:bg-[#333] disabled:opacity-40 sm:w-auto"
+                        aria-label={t('dashboard.composer.continue')}
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1A1A1A] py-2 pr-5 pl-2 text-sm font-bold text-white transition-colors hover:bg-[#333] disabled:opacity-30"
                     >
-                        <span className="flex size-7 items-center justify-center rounded-full bg-[#1A2023] text-white">
+                        <span className="flex size-7 items-center justify-center rounded-full bg-white/15">
                             {submitting ? (
                                 <Loader2 className="size-4 animate-spin" />
                             ) : (
@@ -520,7 +450,7 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
                     </button>
                 </div>
 
-                {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+                {error && <p className="mt-3 px-2 text-sm text-red-600">{error}</p>}
             </div>
 
             <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-medium text-[#6B6B66]">
@@ -542,18 +472,15 @@ export default function PostComposer({ defaultTemplate }: { defaultTemplate?: st
                 )}
             </div>
 
-            <TemplateGallery
-                value={template}
-                onSelect={(id) => {
-                    setTemplate(id);
-
-                    if (!imageModeTouched) {
-                        setImageMode(id === 'twitter-x' ? 'grid' : 'mixed');
-                    }
-
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-            />
+            <div id="template-gallery" className="scroll-mt-6">
+                <TemplateGallery
+                    value={template}
+                    onSelect={(id) => {
+                        pickTemplate(id);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                />
+            </div>
         </div>
     );
 }

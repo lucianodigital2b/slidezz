@@ -856,12 +856,11 @@
       "title": "What post are we making?",
       "subtitle": "Describe your idea or paste a link, then pick the format below.",
       "placeholder": "Describe the post or paste a link to use as a reference...",
-      "link": "Link",
-      "linkPlaceholder": "Paste a YouTube, Instagram or article link",
       "removeLink": "Remove link",
       "inspiration": "Inspiration",
       "inspirationEmpty": "No ideas right now. Fill in your brand in settings to get daily ideas.",
       "format": { "post": "Carousel", "stories": "Stories" },
+      "settings": {"format": "Format", "slides": "Slides", "images": "Images", "language": "Language", "template": "Template", "changeTemplate": "Change"},
       "slides": "{{count}} slides",
       "continue": "Continue"
     },

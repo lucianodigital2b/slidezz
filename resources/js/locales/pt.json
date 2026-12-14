@@ -330,12 +330,11 @@
       "title": "Qual post vamos criar?",
       "subtitle": "Conte sua ideia ou cole um link, e escolha o formato logo abaixo.",
       "placeholder": "Descreva o post ou cole um link para usar como referência...",
-      "link": "Link",
-      "linkPlaceholder": "Cole um link do YouTube, Instagram ou de um artigo",
       "removeLink": "Remover link",
       "inspiration": "Inspiração",
       "inspirationEmpty": "Sem ideias agora. Preencha a sua marca nas configurações para receber ideias do dia.",
       "format": { "post": "Carrossel", "stories": "Stories" },
+      "settings": {"format": "Formato", "slides": "Slides", "images": "Imagens", "language": "Idioma", "template": "Modelo", "changeTemplate": "Trocar"},
       "slides": "{{count}} slides",
       "continue": "Continuar"
     },
