@@ -28,7 +28,10 @@ class RenderVideo implements ShouldQueue
     /** Progress is written at most this often (in percentage points) to spare the DB. */
     private const PROGRESS_STEP = 5;
 
-    public function __construct(public VideoProject $videoProject, public bool $useFfmpeg = false) {}
+    public function __construct(public VideoProject $videoProject, public bool $useFfmpeg = false)
+    {
+        $this->onQueue(config('services.remotion.queue'));
+    }
 
     public function handle(VideoRenderer $remotion, SlideVideoRenderer $ffmpeg): void
     {
@@ -39,7 +42,11 @@ class RenderVideo implements ShouldQueue
 
         try {
             $outputPath = $renderer->render(
-                ['format' => $project->format, 'timeline' => $project->timeline],
+                [
+                    'format' => $project->format,
+                    'timeline' => $project->timeline,
+                    'fontBaseUrl' => url('/fonts/breakdown'),
+                ],
                 function (int $progress) use ($project, &$lastProgress): void {
                     if ($progress - $lastProgress >= self::PROGRESS_STEP) {
                         $lastProgress = $progress;

@@ -5,6 +5,7 @@ import { slide } from '@remotion/transitions/slide';
 import { wipe } from '@remotion/transitions/wipe';
 import { Fragment } from 'react';
 import { AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, useCurrentFrame, useVideoConfig } from 'remotion';
+import { StyledVideo } from './styles/StyledVideo';
 import { clipFrames, transitionFramesAt, VIDEO_FPS } from './timeline';
 import type { CaptionsTrack, ClipTransition, TextPosition, VideoClip, VideoCompositionProps } from './timeline';
 
@@ -60,7 +61,11 @@ function easeOutCubic(t: number): number {
     return 1 - Math.pow(1 - t, 3);
 }
 
-function ClipView({ clip }: { clip: VideoClip }) {
+/**
+ * One clip. With `matte`, only the cut-out speaker is drawn, on a transparent
+ * background, so a style can put graphics between the room and the person.
+ */
+function ClipView({ clip, matte = false }: { clip: VideoClip; matte?: boolean }) {
     const frame = useCurrentFrame();
     const cover = { width: '100%', height: '100%', objectFit: 'cover' as const };
 
@@ -89,6 +94,20 @@ function ClipView({ clip }: { clip: VideoClip }) {
         } else {
             scale = 1.12;
         }
+    }
+
+    if (matte) {
+        return clip.matteSrc ? (
+            <AbsoluteFill style={{ overflow: 'hidden' }}>
+                <OffthreadVideo
+                    src={clip.matteSrc}
+                    transparent
+                    muted
+                    trimBefore={Math.round(clip.trimStart * VIDEO_FPS) || undefined}
+                    style={{ ...cover, transform: `scale(${scale})` }}
+                />
+            </AbsoluteFill>
+        ) : null;
     }
 
     return (
@@ -173,32 +192,45 @@ function CaptionsOverlay({ captions }: { captions: CaptionsTrack }) {
     );
 }
 
-export function SlidezzVideo({ timeline }: VideoCompositionProps) {
-    const { clips, audio, captions } = timeline;
+/** Every clip back to back, with its transitions. */
+export function ClipTrack({ clips, matte = false }: { clips: VideoClip[]; matte?: boolean }) {
+    return (
+        <TransitionSeries>
+            {clips.map((clip, index) => {
+                const transitionFrames = transitionFramesAt(clips, index);
+
+                return (
+                    <Fragment key={clip.id}>
+                        {transitionFrames > 0 && (
+                            <TransitionSeries.Transition
+                                presentation={presentationFor(clip.transition)}
+                                timing={linearTiming({ durationInFrames: transitionFrames })}
+                            />
+                        )}
+                        <TransitionSeries.Sequence durationInFrames={clipFrames(clip)}>
+                            <ClipView clip={clip} matte={matte} />
+                        </TransitionSeries.Sequence>
+                    </Fragment>
+                );
+            })}
+        </TransitionSeries>
+    );
+}
+
+export function SlidezzVideo({ timeline, fontBaseUrl }: VideoCompositionProps) {
+    const { clips, audio, captions, style } = timeline;
 
     return (
         <AbsoluteFill style={{ backgroundColor: '#000' }}>
-            <TransitionSeries>
-                {clips.map((clip, index) => {
-                    const transitionFrames = transitionFramesAt(clips, index);
-
-                    return (
-                        <Fragment key={clip.id}>
-                            {transitionFrames > 0 && (
-                                <TransitionSeries.Transition
-                                    presentation={presentationFor(clip.transition)}
-                                    timing={linearTiming({ durationInFrames: transitionFrames })}
-                                />
-                            )}
-                            <TransitionSeries.Sequence durationInFrames={clipFrames(clip)}>
-                                <ClipView clip={clip} />
-                            </TransitionSeries.Sequence>
-                        </Fragment>
-                    );
-                })}
-            </TransitionSeries>
+            {style ? (
+                <StyledVideo timeline={timeline} videoStyle={style} fontBaseUrl={fontBaseUrl} Track={ClipTrack} />
+            ) : (
+                <>
+                    <ClipTrack clips={clips} />
+                    {captions && <CaptionsOverlay captions={captions} />}
+                </>
+            )}
             {audio && <Audio src={audio.src} volume={audio.volume} loop />}
-            {captions && <CaptionsOverlay captions={captions} />}
         </AbsoluteFill>
     );
 }

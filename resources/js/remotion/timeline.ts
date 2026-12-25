@@ -1,9 +1,12 @@
 /**
  * The video timeline contract shared by the editor, the in-browser Player and the
+
  * server-side render (resources/js/remotion/render.mjs). Mirrored by the validation
+
  * rules in VideoProjectController, so keep both in sync.
  *
  * Times are stored in seconds (editor-friendly, fps-independent) and converted to
+
  * frames only inside the composition.
  */
 
@@ -29,6 +32,42 @@ export type ClipTransition = (typeof CLIP_TRANSITIONS)[number];
 
 export type TextPosition = 'top' | 'center' | 'bottom';
 
+export const STYLE_IDS = ['backdrop', 'cards', 'paper'] as const;
+
+export type StyleId = (typeof STYLE_IDS)[number];
+
+export const BEAT_TYPES = [
+    'word',
+    'card',
+    'number',
+    'checklist',
+    'mark',
+] as const;
+
+export type BeatType = (typeof BEAT_TYPES)[number];
+
+export const DEFAULT_ACCENTS: Record<StyleId, string> = {
+    backdrop: '#C6FF3D',
+    cards: '#5B8CFF',
+    paper: '#E4572E',
+};
+
+export interface VideoStyle {
+    id: StyleId;
+    /** #RRGGBB */
+    accent: string;
+}
+
+export interface Beat {
+    id: string;
+    type: BeatType;
+    start: number;
+    end: number;
+    text: string;
+    value?: string;
+    items?: string[];
+}
+
 export interface VideoClip {
     id: string;
     type: 'image' | 'video';
@@ -47,6 +86,8 @@ export interface VideoClip {
     punchIn?: boolean;
     /** Drops the clip's own sound. Videos only. */
     muted: boolean;
+    /** Transparent WebM of only the speaker. Same timing as src. */
+    matteSrc?: string;
 }
 
 export interface CaptionWord {
@@ -80,11 +121,14 @@ export interface VideoTimeline {
     clips: VideoClip[];
     audio: AudioTrack | null;
     captions?: CaptionsTrack;
+    style?: VideoStyle;
+    beats?: Beat[];
 }
 
 export interface VideoCompositionProps {
     format: VideoFormat;
     timeline: VideoTimeline;
+    fontBaseUrl?: string;
     [key: string]: unknown;
 }
 
@@ -105,22 +149,35 @@ export function transitionFramesAt(clips: VideoClip[], index: number): number {
         return 0;
     }
 
-    const shortest = Math.min(clipFrames(clips[index - 1]), clipFrames(clips[index]));
+    const shortest = Math.min(
+        clipFrames(clips[index - 1]),
+        clipFrames(clips[index]),
+    );
 
-    return Math.max(0, Math.min(secondsToFrames(TRANSITION_SECONDS), shortest - 1));
+    return Math.max(
+        0,
+        Math.min(secondsToFrames(TRANSITION_SECONDS), shortest - 1),
+    );
 }
 
 /** Transitions overlap neighbours, so every one of them shortens the whole video. */
 export function timelineFrames(timeline: VideoTimeline): number {
     const total = timeline.clips.reduce(
-        (frames, clip, index) => frames + clipFrames(clip) - transitionFramesAt(timeline.clips, index),
+        (frames, clip, index) =>
+            frames +
+            clipFrames(clip) -
+            transitionFramesAt(timeline.clips, index),
         0,
     );
 
     return Math.max(1, total);
 }
 
-export function makeClip(type: VideoClip['type'], src: string, overrides: Partial<VideoClip> = {}): VideoClip {
+export function makeClip(
+    type: VideoClip['type'],
+    src: string,
+    overrides: Partial<VideoClip> = {},
+): VideoClip {
     return {
         id: crypto.randomUUID(),
         type,
@@ -132,6 +189,22 @@ export function makeClip(type: VideoClip['type'], src: string, overrides: Partia
         textPosition: 'center',
         zoom: type === 'image',
         muted: false,
+        ...overrides,
+    };
+}
+
+export function makeBeat(
+    type: BeatType,
+    start: number,
+    text: string,
+    overrides: Partial<Beat> = {},
+): Beat {
+    return {
+        id: crypto.randomUUID(),
+        type,
+        start,
+        end: start + 2,
+        text,
         ...overrides,
     };
 }

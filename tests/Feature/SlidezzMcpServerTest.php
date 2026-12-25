@@ -426,8 +426,9 @@ class SlidezzMcpServerTest extends TestCase
         $names = collect($response->json('result.tools'))->pluck('name')->sort()->values()->all();
 
         $this->assertSame([
-            'build_slideshow', 'create_post', 'delete_post', 'duplicate_post', 'fetch_tiktok', 'generate_image',
-            'generate_slideshow', 'get_slideshow', 'list_posts', 'list_projects', 'list_social_accounts',
+            'build_slideshow', 'create_post', 'create_video', 'delete_post', 'duplicate_post', 'edit_video',
+            'fetch_tiktok', 'generate_image', 'generate_slideshow', 'get_slideshow', 'get_video', 'list_posts',
+            'list_projects', 'list_social_accounts', 'list_video_templates', 'render_video', 'save_video_template',
             'search_images', 'update_post',
         ], $names);
     }

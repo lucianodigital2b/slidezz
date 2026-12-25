@@ -28,6 +28,8 @@ use App\Http\Controllers\TikTokDraftController;
 use App\Http\Controllers\UgcCampaignController;
 use App\Http\Controllers\VideoProjectController;
 use App\Http\Controllers\VideoScriptController;
+use App\Http\Controllers\VideoTemplateController;
+use App\Http\Controllers\VideoUploadController;
 use App\Http\Controllers\ViralBreakdownController;
 use App\Http\Middleware\EnsureCanPost;
 use App\Http\Middleware\EnsureInternalUser;
@@ -58,6 +60,15 @@ Route::inertia('/br', 'LandingV2', [
 
 Route::inertia('/privacy-policy', 'Policy')->name('privacy-policy');
 Route::inertia('/terms', 'Terms')->name('terms');
+
+// Signed upload page for MCP-created videos. The link is handed to the user,
+// so it lives outside the auth group and relies on the signed URL.
+Route::get('video-upload/{videoProject}', [VideoUploadController::class, 'show'])
+    ->middleware('signed')
+    ->name('video-upload.show');
+Route::post('video-upload/{videoProject}', [VideoUploadController::class, 'store'])
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name('video-upload.store');
 
 // SEO blog: plain Blade (full HTML for crawlers), written by the SEO agent via /api/blog.
 Route::get('blog', [BlogController::class, 'index'])->name('blog.index');
@@ -195,7 +206,10 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class, EnsurePr
 
     // Videos: a clip timeline previewed with @remotion/player, rendered to MP4 by a queued Remotion job.
     Route::get('videos', [VideoProjectController::class, 'index'])->name('videos.index');
+    Route::get('video-templates', [VideoTemplateController::class, 'index'])->name('video-templates.index');
+    Route::delete('video-templates/{videoTemplate}', [VideoTemplateController::class, 'destroy'])->name('video-templates.destroy');
     Route::post('videos', [VideoProjectController::class, 'store'])->name('videos.store');
+    Route::post('videos/{videoProject}/save-template', [VideoTemplateController::class, 'storeFromVideo'])->name('videos.save-template');
     Route::post('slideshow-editor/{slideProject}/video', [VideoProjectController::class, 'storeFromSlides'])->name('slideshow-editor.video');
     Route::post('videos/auto-edit', [VideoProjectController::class, 'autoEdit'])
         ->middleware('throttle:10,1')

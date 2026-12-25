@@ -72,6 +72,72 @@ class VideoRenderer
     }
 
     /**
+     * Renders requested still frames with `node render.mjs --stills`.
+     *
+     * @param  array<string, mixed>  $props
+     * @param  list<int>  $frames
+     * @return list<string> Absolute paths to still-0.jpg, still-1.jpg...
+     */
+    public function stills(array $props, array $frames): array
+    {
+        $directory = storage_path('app/private/video-renders');
+        File::ensureDirectoryExists($directory);
+
+        $name = (string) Str::uuid();
+        $propsPath = "{$directory}/{$name}.json";
+        $outDir = "{$directory}/{$name}";
+        File::ensureDirectoryExists($outDir);
+
+        File::put($propsPath, json_encode($props, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+
+        $command = array_values(array_filter([
+            config('services.remotion.node_binary'),
+            resource_path('js/remotion/render.mjs'),
+            '--stills',
+            $propsPath,
+            $outDir,
+            implode(',', array_map('intval', $frames)),
+            config('services.remotion.bundle_path'),
+        ]));
+
+        try {
+            $result = Process::path(base_path())
+                ->timeout((int) config('services.remotion.timeout'))
+                ->env(array_filter([
+                    'REMOTION_CONCURRENCY' => config('services.remotion.concurrency'),
+                    'REMOTION_COMPOSITION' => 'SlidezzVideo',
+                ]))
+                ->run($command);
+
+            if ($result->failed()) {
+                $details = trim($result->errorOutput()) ?: trim($result->output());
+
+                throw new RuntimeException('Video stills render failed: '.Str::limit($details, 1000));
+            }
+
+            $paths = [];
+
+            foreach (array_keys($frames) as $index) {
+                $path = $outDir.'/still-'.$index.'.jpg';
+
+                if (! is_file($path)) {
+                    throw new RuntimeException("Video stills render did not produce still-{$index}.jpg");
+                }
+
+                $paths[] = $path;
+            }
+
+            return $paths;
+        } catch (\Throwable $e) {
+            File::deleteDirectory($outDir);
+
+            throw $e;
+        } finally {
+            File::delete($propsPath);
+        }
+    }
+
+    /**
      * Prebuild a Remotion bundle into a directory that can be reused by render().
      */
     public function bundle(string $outDir): void

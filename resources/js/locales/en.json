@@ -1,4 +1,20 @@
 {
+  "videoTemplatePicker": {
+      "noStyle": "No style",
+      "delete": "Delete template",
+      "confirmDelete": "Delete the template \"{{name}}\"?",
+      "deleteFailed": "Could not delete the template."
+  },
+  "videoUpload": {
+      "acceptedFormats": "MP4, MOV or WebM up to 500 MB",
+      "chooseFile": "Choose video",
+      "uploading": "Uploading... {{progress}}%",
+      "success": "Done! Go back to Claude and say you sent it.",
+      "errorExpired": "This link expired. Ask for a new one.",
+      "errorAlreadyUploaded": "This video has already been uploaded.",
+      "errorTooLarge": "The file must be at most 500 MB.",
+      "errorOther": "Could not upload the video. Try again."
+  },
   "auth": {
     "or": "or",
     "continueWithGoogle": "Continue with Google",
@@ -1359,6 +1375,30 @@
     }
   },
   "videoEditor": {
+    "stylePanel": "Style",
+    "accent": "Accent colour",
+    "beats": "Effects",
+    "beatItem": "Effect {{index}}",
+    "beatType": "Type",
+    "beatTypes": {
+        "word": "Word",
+        "card": "Card",
+        "number": "Number",
+        "checklist": "Checklist",
+        "mark": "Underline"
+    },
+    "beatText": "Text",
+    "beatValue": "Value",
+    "beatItems": "Items (one per line)",
+    "beatStart": "Start (s)",
+    "beatEnd": "End (s)",
+    "removeBeat": "Delete effect",
+    "addBeat": "Add effect at this point",
+    "noBeats": "No effects yet.",
+    "saveTemplate": "Save as template",
+    "templateNamePlaceholder": "Template name",
+    "templateSaved": "Template saved.",
+    "templateSaveFailed": "Could not save template.",
     "back": "Back",
     "saving": "Saving…",
     "saved": "Saved",
@@ -1561,6 +1601,7 @@
     "confirmDelete": "Delete this script?"
   },
   "autoEdit": {
+    "template": "Template",
     "button": "Auto-edit recording",
     "dialogTitle": "Auto-edit recording",
     "uploadHint": "Drag or select a video (MP4, MOV or WEBM, up to 500 MB and 10 min)",
@@ -1577,6 +1618,8 @@
     "uploading": "Uploading... {progress}%",
     "uploadFailed": "Failed to upload the video.",
     "status": {
+      "matting": "Cutting you out of the background...",
+      "awaiting_upload": "Waiting for video upload",
       "pending": "Queued",
       "transcribing": "Transcribing...",
       "planning": "Planning cuts...",
@@ -1591,7 +1634,7 @@
     "addCaptions": "Add captions",
     "captionsEnabled": "Enable captions",
     "captionPosition": "Position",
-    "captionItem": "Caption {index}",
+    "captionItem": "Caption {{index}}",
     "noCaptions": "No captions yet",
     "zoom": "Zoom",
     "zoomNone": "None",

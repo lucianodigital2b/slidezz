@@ -19,9 +19,10 @@ class AutoEditPlanner
     {
         $words = $transcript['words'];
         $utterances = $this->splitIntoUtterances($words, $duration);
+        $segments = $this->buildSegments($words);
 
         try {
-            $selection = $this->deepseekSelection($this->buildSegments($words));
+            $selection = $this->deepseekSelection($segments);
         } catch (\Throwable $e) {
             \Log::warning('[AutoEdit] LLM selection failed; using deterministic cuts only', [
                 'message' => $e->getMessage(),
@@ -29,20 +30,23 @@ class AutoEditPlanner
             $selection = ['drop' => [], 'emphasis' => [], 'emphasis_words' => []];
         }
 
-        $dropIntervals = $this->intervalsForIndexes($words, $selection['drop']);
+        $dropIntervals = $this->intervalsForIndexes($words, $selection['drop'], $segments);
         $keep = $this->subtractIntervals($utterances, $dropIntervals);
         $keep = $this->mergeRanges($keep, 0.15);
         $keep = $this->clampKeepRanges($keep, $duration);
         $keep = array_map(fn (array $range): array => ['start' => round($range['start'], 3), 'end' => round($range['end'], 3)], $keep);
 
-        $zooms = $this->intervalsForIndexes($words, $selection['emphasis']);
-        $zooms = $this->intersectWithKeep($zooms, $keep);
-        $zooms = $this->mergeRanges($zooms, 0.15);
+        $keep = $this->enforceMinimumLength($keep, $duration);
 
-        $keptWords = $this->wordsInRanges($words, $keep);
+        $sourceZooms = $this->intervalsForIndexes($words, $selection['emphasis'], $segments);
+        $sourceZooms = $this->intersectWithKeep($sourceZooms, $keep);
+        $sourceZooms = $this->mergeRanges($sourceZooms, 0.15);
+        $zooms = $this->remapRangesToOutput($sourceZooms, $keep);
+
+        $keptWords = $this->wordsInOutputTime($this->wordsInRanges($words, $keep), $keep);
         $highlightWords = array_fill_keys(array_map('mb_strtolower', $selection['emphasis_words']), true);
 
-        $captions = $this->chunkCaptions($keptWords, $highlightWords, $keep);
+        $captions = $this->chunkCaptions($keptWords, $highlightWords);
 
         return [
             'keep' => $keep,
@@ -104,63 +108,54 @@ class AutoEditPlanner
     }
 
     /**
+     * Splits words into film-safe segments. Commas are not segment breaks;
+     * only sentence-ending punctuation (. ! ?) or a gap above 0.8 s are.
+     *
      * @param  list<array{word: string, start: float, end: float}>  $words
      * @return list<array{index: int, start: float, end: float, text: string}>
      */
     private function buildSegments(array $words): array
     {
+        if ($words === []) {
+            return [];
+        }
+
         $segments = [];
-        $current = null;
+        $segmentStart = $words[0]['start'];
+        $segmentEnd = $words[0]['end'];
+        $segmentWords = [$words[0]['word']];
 
-        foreach ($words as $word) {
-            $punctuation = preg_match('/[.!?\p{P}]$/u', $word['word']) === 1;
+        for ($i = 1; $i < count($words); $i++) {
+            $previousWord = $words[$i - 1];
+            $word = $words[$i];
+            $gap = $word['start'] - $previousWord['end'];
+            $previousEndsSentence = preg_match('/[.!?]$/u', rtrim($previousWord['word'])) === 1;
 
-            if ($current === null) {
-                $current = [
-                    'index' => 0,
-                    'start' => $word['start'],
-                    'end' => $word['end'],
-                    'words' => [$word['word']],
-                ];
-            }
-
-            if (! $punctuation && $word['start'] - end($current['words']) === 0) {
-                // placeholder, never hit because we are iterating words, not word text
-            }
-
-            // Simplified: break on punctuation or gap greater than 0.8s
-            $previousWord = $current['words'] ? end($current['words']) : null;
-            if (($current !== null && $word['start'] - $previousWord['end'] > 0.8) || $punctuation && $current !== null && count($current['words']) > 0) {
+            if ($previousEndsSentence || $gap > 0.8) {
                 $segments[] = [
                     'index' => count($segments),
-                    'start' => $current['start'],
-                    'end' => $current['end'],
-                    'text' => implode(' ', $current['words']),
+                    'start' => $segmentStart,
+                    'end' => $segmentEnd,
+                    'text' => implode(' ', $segmentWords),
                 ];
-                $current = null;
+
+                $segmentStart = $word['start'];
+                $segmentEnd = $word['end'];
+                $segmentWords = [$word['word']];
+
+                continue;
             }
 
-            if ($current === null) {
-                $current = [
-                    'index' => count($segments),
-                    'start' => $word['start'],
-                    'end' => $word['end'],
-                    'words' => [$word['word']],
-                ];
-            } else {
-                $current['end'] = $word['end'];
-                $current['words'][] = $word['word'];
-            }
+            $segmentEnd = $word['end'];
+            $segmentWords[] = $word['word'];
         }
 
-        if ($current !== null && $current['words'] !== []) {
-            $segments[] = [
-                'index' => count($segments),
-                'start' => $current['start'],
-                'end' => $current['end'],
-                'text' => implode(' ', $current['words']),
-            ];
-        }
+        $segments[] = [
+            'index' => count($segments),
+            'start' => $segmentStart,
+            'end' => $segmentEnd,
+            'text' => implode(' ', $segmentWords),
+        ];
 
         return $segments;
     }
@@ -256,19 +251,81 @@ PROMPT;
     /**
      * @param  list<array{word: string, start: float, end: float}>  $words
      * @param  list<int>  $indexes
+     * @param  list<array{index: int, start: float, end: float, text: string}>|null  $segments
      * @return list<array{start: float, end: float}>
      */
-    private function intervalsForIndexes(array $words, array $indexes): array
+    private function intervalsForIndexes(array $words, array $indexes, ?array $segments = null): array
     {
+        $segments ??= $this->buildSegments($words);
+
         $ranges = [];
         foreach ($indexes as $index) {
-            $segment = $this->buildSegments($words)[$index] ?? null;
+            $segment = $segments[$index] ?? null;
             if ($segment !== null) {
                 $ranges[] = ['start' => $segment['start'], 'end' => $segment['end']];
             }
         }
 
         return $ranges;
+    }
+
+    /**
+     * Captions follow the edited video, so their words move back by whatever was cut before them.
+     *
+     * @param  list<array{word: string, start: float, end: float}>  $words
+     * @param  list<array{start: float, end: float}>  $keep
+     * @return list<array{word: string, start: float, end: float}>
+     */
+    private function wordsInOutputTime(array $words, array $keep): array
+    {
+        return array_map(fn (array $word): array => [
+            'word' => $word['word'],
+            'start' => round((float) self::remap($word['start'], $keep), 3),
+            'end' => round((float) self::remap($word['end'], $keep), 3),
+        ], $words);
+    }
+
+    /**
+     * The timeline has no clip under half a second. Stretching short ranges here, before
+     * anything is timed against them, keeps captions and cuts in sync.
+     *
+     * @param  list<array{start: float, end: float}>  $keep
+     * @return list<array{start: float, end: float}>
+     */
+    private function enforceMinimumLength(array $keep, float $duration): array
+    {
+        $stretched = array_map(function (array $range) use ($duration): array {
+            if ($range['end'] - $range['start'] >= 0.5) {
+                return $range;
+            }
+
+            $end = min($duration, $range['start'] + 0.5);
+
+            return ['start' => round(max(0.0, $end - 0.5), 3), 'end' => round($end, 3)];
+        }, $keep);
+
+        return $this->mergeRanges($stretched, 0.0);
+    }
+
+    /**
+     * @param  list<array{start: float, end: float}>  $ranges
+     * @param  list<array{start: float, end: float}>  $keep
+     * @return list<array{start: float, end: float}>
+     */
+    private function remapRangesToOutput(array $ranges, array $keep): array
+    {
+        $remapped = [];
+
+        foreach ($ranges as $range) {
+            $start = self::remap($range['start'], $keep);
+            $end = self::remap($range['end'], $keep);
+
+            if ($start !== null && $end !== null && $end > $start) {
+                $remapped[] = ['start' => round($start, 3), 'end' => round($end, 3)];
+            }
+        }
+
+        return $remapped;
     }
 
     /**
@@ -395,10 +452,9 @@ PROMPT;
     /**
      * @param  list<array{word: string, start: float, end: float}>  $words
      * @param  array<string, bool>  $highlightWords
-     * @param  list<array{start: float, end: float}>  $keep
      * @return list<array{text: string, start: float, end: float, words: list<array{text: string, start: float, end: float, highlight: bool}>}>
      */
-    private function chunkCaptions(array $words, array $highlightWords, array $keep): array
+    private function chunkCaptions(array $words, array $highlightWords): array
     {
         if ($words === []) {
             return [];
@@ -414,6 +470,7 @@ PROMPT;
                 $chunk = [$word];
                 $chunkStart = $word['start'];
                 $chunkEnd = $word['end'];
+
                 continue;
             }
 
@@ -427,6 +484,7 @@ PROMPT;
                 $chunk = [$word];
                 $chunkStart = $word['start'];
                 $chunkEnd = $word['end'];
+
                 continue;
             }
 
@@ -452,7 +510,7 @@ PROMPT;
             'text' => $word['word'],
             'start' => $word['start'],
             'end' => $word['end'],
-            'highlight' => isset($highlightWords[mb_strtolower($word['word'])]),
+            'highlight' => isset($highlightWords[mb_strtolower(trim($word['word'], ' .,!?;:'))]),
         ], $chunk);
 
         return [

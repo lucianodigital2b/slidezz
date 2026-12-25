@@ -3,6 +3,8 @@ import { Clapperboard, Loader2, Plus, Trash2, UploadCloud, Wand2, X } from 'luci
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import VideoTemplatePicker from '@/components/video-template-picker';
+import type { TemplateItem } from '@/components/video-template-picker';
 import { csrfHeaders } from '@/lib/csrf';
 
 interface VideoSummary {
@@ -22,11 +24,12 @@ const STATUS_CLASS: Record<VideoSummary['status'], string> = {
     failed: 'bg-red-100 text-red-700',
 };
 
-export default function VideosIndex({ videos }: { videos: VideoSummary[] }) {
+export default function VideosIndex({ videos, videoTemplates }: { videos: VideoSummary[]; videoTemplates: TemplateItem[] }) {
     const { t } = useTranslation();
     const [creating, setCreating] = useState(false);
     const [autoEditOpen, setAutoEditOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
+    const [template, setTemplate] = useState<string | null>(null);
     const [captionStyle, setCaptionStyle] = useState<'bold' | 'clean'>('bold');
     const [language, setLanguage] = useState<'pt' | 'en'>('pt');
     const [format, setFormat] = useState<'stories' | 'post'>('stories');
@@ -141,6 +144,11 @@ export default function VideosIndex({ videos }: { videos: VideoSummary[] }) {
         form.append('caption_style', captionStyle);
         form.append('language', language);
         form.append('format', format);
+
+        if (template) {
+            form.append('template', template);
+        }
+
         xhr.send(form);
     }
 
@@ -232,11 +240,22 @@ export default function VideosIndex({ videos }: { videos: VideoSummary[] }) {
                             <p className="text-sm text-gray-600">{file ? file.name : t('autoEdit.uploadHint')}</p>
                             {file && <p className="text-xs text-gray-400">{(file.size / 1024 / 1024).toFixed(1)} MB</p>}
                             <input
+
                                 ref={fileInputRef}
                                 type="file"
                                 accept="video/mp4,video/quicktime,video/webm"
                                 className="hidden"
                                 onChange={handleFileChange}
+                            />
+                        </div>
+
+                        <div className="mb-4">
+                            <label className="mb-1 block text-xs font-medium text-gray-500">{t('autoEdit.template')}</label>
+                            <VideoTemplatePicker
+
+                                templates={videoTemplates}
+                                selectedRef={template}
+                                onSelect={setTemplate}
                             />
                         </div>
 

@@ -166,6 +166,15 @@ return [
         // Chrome tabs rendering frames in parallel; null lets Remotion pick from the CPU count.
         'concurrency' => env('REMOTION_CONCURRENCY'),
         'timeout' => (int) env('REMOTION_TIMEOUT', 1500),
+        // Queue used by video jobs (AutoEditRecording, RenderVideo, RenderVideoPreviews).
+        'queue' => env('VIDEO_QUEUE', 'default'),
+    ],
+
+    'matte' => [
+        'python' => env('MATTE_PYTHON'),
+        'model' => env('MATTE_MODEL'),
+        'timeout' => (int) env('MATTE_TIMEOUT', 1500),
+        'max_seconds' => (int) env('MATTE_MAX_SECONDS', 180),
     ],
 
     'meta' => [

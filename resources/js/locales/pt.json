@@ -1,4 +1,20 @@
 {
+  "videoTemplatePicker": {
+      "noStyle": "Sem estilo",
+      "delete": "Excluir template",
+      "confirmDelete": "Excluir o template \"{{name}}\"?",
+      "deleteFailed": "Não foi possível excluir o template."
+  },
+  "videoUpload": {
+      "acceptedFormats": "MP4, MOV ou WebM até 500 MB",
+      "chooseFile": "Escolher vídeo",
+      "uploading": "Enviando... {{progress}}%",
+      "success": "Pronto! Pode voltar pro Claude e avisar que enviou.",
+      "errorExpired": "Este link expirou. Peça um novo.",
+      "errorAlreadyUploaded": "Este vídeo já foi enviado.",
+      "errorTooLarge": "O arquivo precisa ter no máximo 500 MB.",
+      "errorOther": "Não foi possível enviar o vídeo. Tente novamente."
+  },
   "common": {
     "save": "Salvar",
     "cancel": "Cancelar",
@@ -1329,6 +1345,30 @@
     }
   },
   "videoEditor": {
+    "stylePanel": "Estilo",
+    "accent": "Cor de destaque",
+    "beats": "Efeitos",
+    "beatItem": "Efeito {{index}}",
+    "beatType": "Tipo",
+    "beatTypes": {
+        "word": "Palavra",
+        "card": "Card",
+        "number": "Número",
+        "checklist": "Lista",
+        "mark": "Sublinhado"
+    },
+    "beatText": "Texto",
+    "beatValue": "Valor",
+    "beatItems": "Itens (um por linha)",
+    "beatStart": "Início (s)",
+    "beatEnd": "Fim (s)",
+    "removeBeat": "Excluir efeito",
+    "addBeat": "Adicionar efeito neste ponto",
+    "noBeats": "Nenhum efeito ainda.",
+    "saveTemplate": "Salvar como template",
+    "templateNamePlaceholder": "Nome do template",
+    "templateSaved": "Template salvo.",
+    "templateSaveFailed": "Não foi possível salvar o template.",
     "back": "Voltar",
     "saving": "Salvando…",
     "saved": "Salvo",
@@ -1531,6 +1571,7 @@
     "confirmDelete": "Excluir este roteiro?"
   },
   "autoEdit": {
+    "template": "Template",
     "button": "Editar gravação automaticamente",
     "dialogTitle": "Editar gravação automaticamente",
     "uploadHint": "Arraste ou selecione um vídeo (MP4, MOV ou WEBM, até 500 MB e 10 min)",
@@ -1547,6 +1588,8 @@
     "uploading": "Enviando... {progress}%",
     "uploadFailed": "Falha ao enviar o vídeo.",
     "status": {
+      "matting": "Recortando você do fundo...",
+      "awaiting_upload": "Aguardando envio do vídeo",
       "pending": "Na fila",
       "transcribing": "Transcrevendo...",
       "planning": "Planejando cortes...",
@@ -1561,7 +1604,7 @@
     "addCaptions": "Adicionar legendas",
     "captionsEnabled": "Ativar legendas",
     "captionPosition": "Posição",
-    "captionItem": "Legenda {index}",
+    "captionItem": "Legenda {{index}}",
     "noCaptions": "Nenhuma legenda ainda",
     "zoom": "Zoom",
     "zoomNone": "Nenhum",

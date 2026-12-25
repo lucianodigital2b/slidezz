@@ -8,6 +8,8 @@ use App\Models\SlideProject;
 use App\Models\SocialAccount;
 use App\Models\VideoProject;
 use App\Models\Workspace;
+use App\Services\Video\TimelineRules;
+use App\Services\Video\VideoStyles;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +19,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -53,7 +56,10 @@ class VideoProjectController extends Controller
             ])
             ->all();
 
-        return Inertia::render('VideosIndex', ['videos' => $videos]);
+        return Inertia::render('VideosIndex', [
+            'videos' => $videos,
+            'videoTemplates' => app(VideoStyles::class)->all($workspace->id),
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -125,9 +131,23 @@ class VideoProjectController extends Controller
             'format' => ['nullable', Rule::in(VideoProject::FORMATS)],
             'language' => ['nullable', Rule::in(['pt', 'en'])],
             'caption_style' => ['nullable', Rule::in(['bold', 'clean'])],
+            'template' => ['nullable', 'string', 'max:255'],
         ]);
 
         $workspace = $this->workspace($request);
+        $style = null;
+        $template = null;
+
+        if (isset($validated['template'])) {
+            $style = app(VideoStyles::class)->resolve($validated['template'], $workspace->id);
+
+            if ($style === null) {
+                throw ValidationException::withMessages(['template' => 'Template de vídeo inválido.']);
+            }
+
+            $template = $validated['template'];
+        }
+
         $video = VideoProject::create([
             'workspace_id' => $workspace->id,
             'title' => (string) ($validated['title'] ?? ''),
@@ -136,7 +156,8 @@ class VideoProjectController extends Controller
             'status' => 'draft',
             'auto_edit_status' => 'pending',
             'auto_edit_language' => $validated['language'] ?? null,
-            'auto_edit_caption_style' => $validated['caption_style'] ?? 'bold',
+            'auto_edit_caption_style' => $style['caption_style'] ?? ($validated['caption_style'] ?? 'bold'),
+            'template' => $template,
         ]);
 
         $recording = $this->storeRecording($video, $validated['file']);
@@ -188,6 +209,7 @@ class VideoProjectController extends Controller
 
         return Inertia::render('VideoEditor', [
             'videoProject' => $this->editorPayload($videoProject),
+            'videoTemplates' => app(VideoStyles::class)->all($videoProject->workspace_id),
             'tiktokAccounts' => SocialAccount::where('workspace_id', $videoProject->workspace_id)
                 ->where('provider', 'tiktok')
                 ->get(['id', 'handle', 'avatar']),
@@ -198,46 +220,16 @@ class VideoProjectController extends Controller
     {
         $this->authorizeWorkspace($request, $videoProject->workspace_id);
 
-        $hostedMedia = $this->hostedMediaRule();
-
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
             'format' => ['required', Rule::in(VideoProject::FORMATS)],
-            'timeline' => ['required', 'array'],
-            'timeline.clips' => ['present', 'array', 'max:100'],
-            'timeline.clips.*.id' => ['required', 'string', 'max:64'],
-            'timeline.clips.*.type' => ['required', Rule::in(['image', 'video'])],
-            'timeline.clips.*.src' => ['required', 'string', 'max:2048', $hostedMedia],
-            'timeline.clips.*.duration' => ['required', 'numeric', 'between:0.5,60'],
-            'timeline.clips.*.trimStart' => ['nullable', 'numeric', 'between:0,3600'],
-            'timeline.clips.*.transition' => ['required', Rule::in(VideoProject::TRANSITIONS)],
-            'timeline.clips.*.text' => ['nullable', 'string', 'max:300'],
-            'timeline.clips.*.textPosition' => ['required', Rule::in(VideoProject::TEXT_POSITIONS)],
-            'timeline.clips.*.zoom' => ['boolean'],
-            'timeline.clips.*.punchIn' => ['sometimes', 'boolean'],
-            'timeline.clips.*.muted' => ['boolean'],
-            'timeline.audio' => ['nullable', 'array'],
-            'timeline.audio.src' => ['required_with:timeline.audio', 'string', 'max:2048', $hostedMedia],
-            'timeline.audio.volume' => ['required_with:timeline.audio', 'numeric', 'between:0,1'],
-            'timeline.captions' => ['nullable', 'array'],
-            'timeline.captions.enabled' => ['required_with:timeline.captions', 'boolean'],
-            'timeline.captions.style' => ['required_with:timeline.captions', Rule::in(['bold', 'clean'])],
-            'timeline.captions.position' => ['required_with:timeline.captions', Rule::in(VideoProject::TEXT_POSITIONS)],
-            'timeline.captions.items' => ['required_with:timeline.captions', 'array'],
-            'timeline.captions.items.*.text' => ['required', 'string', 'max:300'],
-            'timeline.captions.items.*.start' => ['required', 'numeric', 'min:0'],
-            'timeline.captions.items.*.end' => ['required', 'numeric', 'gt:timeline.captions.items.*.start'],
-            'timeline.captions.items.*.words' => ['present', 'array'],
-            'timeline.captions.items.*.words.*.text' => ['required', 'string', 'max:100'],
-            'timeline.captions.items.*.words.*.start' => ['required', 'numeric', 'min:0'],
-            'timeline.captions.items.*.words.*.end' => ['required', 'numeric', 'gt:timeline.captions.items.*.words.*.start'],
-            'timeline.captions.items.*.words.*.highlight' => ['boolean'],
+            ...TimelineRules::timelineRules($this->hostedMediaRule()),
         ]);
 
         $videoProject->update([
             'title' => (string) ($validated['title'] ?? ''),
             'format' => $validated['format'],
-            'timeline' => $this->normalizeTimeline($validated['timeline']),
+            'timeline' => TimelineRules::normalizeTimeline($validated['timeline']),
         ]);
 
         return response()->json(['id' => $videoProject->id]);
@@ -325,44 +317,6 @@ class VideoProjectController extends Controller
             'video_url' => $video->videoUrl(),
             'auto_edit_status' => $video->auto_edit_status,
             'auto_edit_error' => $video->auto_edit_error,
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $timeline
-     * @return array{clips: list<array<string, mixed>>, audio: array{src: string, volume: float}|null, captions: array{enabled: bool, style: string, position: string, items: list<array<string, mixed>>}|null}
-     */
-    private function normalizeTimeline(array $timeline): array
-    {
-        $audio = $timeline['audio'] ?? null;
-        $captions = $timeline['captions'] ?? null;
-
-        if ($captions !== null) {
-            $captions = [
-                'enabled' => (bool) ($captions['enabled'] ?? false),
-                'style' => (string) ($captions['style'] ?? 'bold'),
-                'position' => (string) ($captions['position'] ?? 'center'),
-                'items' => array_values(array_map(fn (array $item): array => [
-                    'text' => (string) ($item['text'] ?? ''),
-                    'start' => (float) ($item['start'] ?? 0),
-                    'end' => (float) ($item['end'] ?? 0),
-                    'words' => array_values(array_map(fn (array $word): array => [
-                        'text' => (string) ($word['text'] ?? ''),
-                        'start' => (float) ($word['start'] ?? 0),
-                        'end' => (float) ($word['end'] ?? 0),
-                        'highlight' => (bool) ($word['highlight'] ?? false),
-                    ], $item['words'] ?? [])),
-                ], $captions['items'] ?? [])),
-            ];
-        }
-
-        return [
-            'clips' => array_map(
-                fn (array $clip): array => $this->clip($clip['type'], $clip['src'], $clip),
-                array_values($timeline['clips'] ?? []),
-            ),
-            'audio' => $audio ? ['src' => $audio['src'], 'volume' => (float) $audio['volume']] : null,
-            'captions' => $captions,
         ];
     }
 
