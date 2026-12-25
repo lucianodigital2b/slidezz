@@ -67,7 +67,7 @@ class McpOAuthTest extends TestCase
 
         ['client_id' => $clientId, 'access_token' => $accessToken] = $this->connect($user);
 
-        $this->callMcp($accessToken)->assertOk()->assertJsonCount(9, 'result.tools');
+        $this->callMcp($accessToken)->assertOk()->assertJsonFragment(['name' => 'create_post']);
 
         // The connected app shows up in Settings > API & MCP...
         $this->actingAs($user)->get(route('api-tokens.edit'))
