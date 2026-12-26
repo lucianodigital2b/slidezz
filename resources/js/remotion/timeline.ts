@@ -68,6 +68,18 @@ export interface Beat {
     items?: string[];
 }
 
+/** A muted cutaway over the recording; the voice underneath keeps going. */
+export interface BrollInsert {
+    id: string;
+    clipId: number;
+    src: string;
+    /** Seconds of the finished video. */
+    start: number;
+    end: number;
+    /** Seconds skipped at the start of the b-roll clip. */
+    trimStart: number;
+}
+
 export interface VideoClip {
     id: string;
     type: 'image' | 'video';
@@ -123,6 +135,7 @@ export interface VideoTimeline {
     captions?: CaptionsTrack;
     style?: VideoStyle;
     beats?: Beat[];
+    broll?: BrollInsert[];
 }
 
 export interface VideoCompositionProps {

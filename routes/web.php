@@ -6,6 +6,7 @@ use App\Http\Controllers\AppScreenshotController;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\BetaCodeController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\BrollController;
 use App\Http\Controllers\CarouselGenerationController;
 use App\Http\Controllers\CarouselWizardController;
 use App\Http\Controllers\CheckoutController;
@@ -69,6 +70,12 @@ Route::get('video-upload/{videoProject}', [VideoUploadController::class, 'show']
 Route::post('video-upload/{videoProject}', [VideoUploadController::class, 'store'])
     ->middleware(['signed', 'throttle:10,1'])
     ->name('video-upload.store');
+Route::get('broll-upload/{workspace}', [BrollController::class, 'uploadPage'])
+    ->middleware('signed')
+    ->name('broll-upload.show');
+Route::post('broll-upload/{workspace}', [BrollController::class, 'uploadStore'])
+    ->middleware(['signed', 'throttle:120,1'])
+    ->name('broll-upload.store');
 
 // SEO blog: plain Blade (full HTML for crawlers), written by the SEO agent via /api/blog.
 Route::get('blog', [BlogController::class, 'index'])->name('blog.index');
@@ -173,6 +180,20 @@ Route::middleware(['auth', 'verified', EnsureOnboardingComplete::class, EnsurePr
         Route::post('auto-replies', [CommentReplyRuleController::class, 'store'])->name('auto-replies.store');
         Route::put('auto-replies/{commentReplyRule}', [CommentReplyRuleController::class, 'update'])->name('auto-replies.update');
         Route::delete('auto-replies/{commentReplyRule}', [CommentReplyRuleController::class, 'destroy'])->name('auto-replies.destroy');
+    });
+
+    // B-roll library: internal only for now.
+    Route::middleware(EnsureInternalUser::class)->group(function () {
+        Route::get('broll', [BrollController::class, 'index'])->name('broll');
+        Route::get('broll/list', [BrollController::class, 'list'])->name('broll.list');
+        Route::post('broll', [BrollController::class, 'store'])->middleware('throttle:120,1')->name('broll.store');
+        Route::patch('broll', [BrollController::class, 'move'])->name('broll.move');
+        Route::patch('broll/rename', [BrollController::class, 'rename'])->name('broll.rename');
+        Route::post('broll/sort', [BrollController::class, 'sort'])->middleware('throttle:5,1')->name('broll.sort');
+        Route::delete('broll', [BrollController::class, 'destroy'])->name('broll.destroy');
+        Route::post('videos/{videoProject}/broll/suggest', [BrollController::class, 'suggest'])
+            ->middleware('throttle:10,1')
+            ->name('videos.broll.suggest');
     });
 
     // Media library: internal only for now.

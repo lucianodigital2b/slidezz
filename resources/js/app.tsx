@@ -35,6 +35,7 @@ createInertiaApp({
             case name === 'SlideEditor':
             case name === 'VideoEditor':
             case name === 'VideoUpload':
+            case name === 'BrollUpload':
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

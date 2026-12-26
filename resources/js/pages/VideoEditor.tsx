@@ -7,6 +7,9 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { BrollPanel } from '@/components/broll/broll-panel';
+import { PhoneFrame } from '@/components/phone-frame';
+import { PlayerControls } from '@/components/player-controls';
 import { requestTikTokDraft, SendToTikTokButton } from '@/components/send-to-tiktok-button';
 import type { TikTokAccount } from '@/components/send-to-tiktok-button';
 import VideoTemplatePicker from '@/components/video-template-picker';
@@ -18,9 +21,10 @@ import {
     STYLE_IDS, timelineFrames, VIDEO_FORMATS, VIDEO_FPS,
 } from '@/remotion/timeline';
 import type {
-    Beat, BeatType, CaptionItem, CaptionsTrack, StyleId, TextPosition, VideoClip, VideoFormat, VideoStyle,
+    Beat, BeatType, BrollInsert, CaptionItem, CaptionsTrack, StyleId, TextPosition, VideoClip, VideoFormat, VideoStyle,
     VideoTimeline,
 } from '@/remotion/timeline';
+import type { BrollClipItem } from '@/types/broll';
 
 type RenderStatus = 'draft' | 'rendering' | 'ready' | 'failed';
 
@@ -47,6 +51,18 @@ interface RenderState {
 interface AutoEditState {
     status: string | null;
     error: string | null;
+}
+
+const PHONE_PREVIEWS = ['none', 'phone', 'reels', 'tiktok'] as const;
+
+type PhonePreview = (typeof PHONE_PREVIEWS)[number];
+
+const PHONE_PREVIEW_KEY = 'slidezz-phone-preview';
+
+function savedPhonePreview(): PhonePreview {
+    const saved = localStorage.getItem(PHONE_PREVIEW_KEY) as PhonePreview | null;
+
+    return saved && PHONE_PREVIEWS.includes(saved) ? saved : 'phone';
 }
 
 const TEXT_POSITIONS: TextPosition[] = ['top', 'center', 'bottom'];
@@ -87,10 +103,11 @@ function clampSeconds(value: number): number {
     return Math.min(MAX_CLIP_SECONDS, Math.max(MIN_CLIP_SECONDS, Math.round(value * 10) / 10));
 }
 
-export default function VideoEditor({ videoProject, tiktokAccounts, videoTemplates }: {
+export default function VideoEditor({ videoProject, tiktokAccounts, videoTemplates, broll }: {
     videoProject: VideoProjectProps;
     tiktokAccounts: TikTokAccount[];
     videoTemplates: TemplateItem[];
+    broll: { clips: BrollClipItem[]; folderKeys: string[] } | null;
 }) {
     const { t } = useTranslation();
     const [title, setTitle] = useState(videoProject.title);
@@ -99,6 +116,8 @@ export default function VideoEditor({ videoProject, tiktokAccounts, videoTemplat
     const [selectedId, setSelectedId] = useState<string | null>(videoProject.timeline.clips[0]?.id ?? null);
     const [templates, setTemplates] = useState<TemplateItem[]>(videoTemplates);
     const [templateName, setTemplateName] = useState('');
+    const [phonePreview, setPhonePreview] = useState<PhonePreview>(savedPhonePreview);
+    const [suggestingBroll, setSuggestingBroll] = useState(false);
     const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
     const [uploading, setUploading] = useState(0);
     const [render, setRender] = useState<RenderState>({
@@ -256,6 +275,27 @@ export default function VideoEditor({ videoProject, tiktokAccounts, videoTemplat
     function seekToBeat(beat: Beat) {
         const clampedStart = Math.min(beat.start, totalDuration);
         playerRef.current?.seekTo(Math.floor(clampedStart * VIDEO_FPS));
+    }
+
+    function choosePhonePreview(value: PhonePreview) {
+        setPhonePreview(value);
+        localStorage.setItem(PHONE_PREVIEW_KEY, value);
+    }
+
+    async function suggestBroll() {
+        setSuggestingBroll(true);
+
+        try {
+            // The plan is made from the saved timeline, so the last edits go first.
+            await save();
+            const data = await requestJson<{ broll: BrollInsert[] }>(`${projectUrl}/broll/suggest`, { method: 'POST' });
+
+            setTimeline((current) => ({ ...current, broll: data.broll }));
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : String(error));
+        } finally {
+            setSuggestingBroll(false);
+        }
     }
 
     function applyTemplate(ref: string | null) {
@@ -447,6 +487,27 @@ export default function VideoEditor({ videoProject, tiktokAccounts, videoTemplat
         });
     }
 
+    // A 4:5 post never fills a phone screen, so the frame is only for vertical videos.
+    const framed = format === 'stories' && phonePreview !== 'none';
+    const player = timeline.clips.length > 0 ? (
+        <Player
+            ref={playerRef}
+            component={SlidezzVideo}
+            inputProps={{ format, timeline, fontBaseUrl: `${window.location.origin}/fonts/breakdown` }}
+            durationInFrames={durationInFrames}
+            fps={VIDEO_FPS}
+            compositionWidth={w}
+            compositionHeight={h}
+            style={{ width: '100%', height: '100%' }}
+            controls={!framed}
+            clickToPlay
+            acknowledgeRemotionLicense
+        />
+    ) : (
+        <div className="flex h-full items-center justify-center p-6 text-center text-sm text-gray-400">
+            {t('videoEditor.emptyTimeline')}
+        </div>
+    );
     const fieldClass = 'w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-gray-400 focus:outline-none';
     const labelClass = 'mb-1 block text-xs font-medium text-gray-500';
 
@@ -525,28 +586,34 @@ export default function VideoEditor({ videoProject, tiktokAccounts, videoTemplat
             <div className="flex min-h-0 flex-1">
                 {/* Preview */}
                 <main className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex min-h-0 flex-1 items-center justify-center p-6">
-                        <div className="h-full max-w-full overflow-hidden rounded-2xl bg-black shadow-sm" style={{ aspectRatio: `${w} / ${h}` }}>
-                            {timeline.clips.length > 0 ? (
-                                <Player
-                                    ref={playerRef}
-                                    component={SlidezzVideo}
-                                    inputProps={{ format, timeline, fontBaseUrl: `${window.location.origin}/fonts/breakdown` }}
-                                    durationInFrames={durationInFrames}
-                                    fps={VIDEO_FPS}
-                                    compositionWidth={w}
-                                    compositionHeight={h}
-                                    style={{ width: '100%', height: '100%' }}
-                                    controls
-                                    acknowledgeRemotionLicense
-                                />
-                            ) : (
-                                <div className="flex h-full items-center justify-center p-6 text-center text-sm text-gray-400">
-                                    {t('videoEditor.emptyTimeline')}
-                                </div>
-                            )}
+                    {format === 'stories' && (
+                        <div className="flex shrink-0 items-center justify-center gap-1 pt-3" role="group" aria-label={t('videoEditor.phonePreview.label')}>
+                            {PHONE_PREVIEWS.map((value) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => choosePhonePreview(value)}
+                                    aria-pressed={phonePreview === value}
+                                    className={`rounded-full px-3 py-1 text-xs ${phonePreview === value ? 'bg-[#1A2023] text-white' : 'text-gray-500 hover:bg-gray-100'}`}
+                                >
+                                    {t(`videoEditor.phonePreview.${value}`)}
+                                </button>
+                            ))}
                         </div>
+                    )}
+                    <div className={`flex min-h-0 flex-1 items-center justify-center ${framed ? 'p-4' : 'p-6'}`}>
+                        {framed ? (
+                            <PhoneFrame ui={phonePreview === 'phone' ? 'none' : phonePreview} handle={t('videoEditor.phonePreview.handle')} caption={title || t('videos.untitled')}>{player}</PhoneFrame>
+                        ) : (
+                            <div className="h-full max-w-full overflow-hidden rounded-2xl bg-black shadow-sm" style={{ aspectRatio: `${w} / ${h}` }}>
+                                {player}
+                            </div>
+                        )}
                     </div>
+
+                    {framed && timeline.clips.length > 0 && (
+                        <PlayerControls playerRef={playerRef} durationInFrames={durationInFrames} fps={VIDEO_FPS} />
+                    )}
 
                     {/* Timeline */}
                     <div className="shrink-0 border-t border-gray-200 bg-white p-3">
@@ -771,6 +838,23 @@ export default function VideoEditor({ videoProject, tiktokAccounts, videoTemplat
                             </>
                         )}
                     </div>
+
+                    {broll && (
+                        <>
+                            <div className="h-px bg-gray-100" />
+                            <BrollPanel
+                                inserts={timeline.broll ?? []}
+                                clips={broll.clips}
+                                folderKeys={broll.folderKeys}
+                                totalDuration={totalDuration}
+                                suggesting={suggestingBroll}
+                                onSuggest={suggestBroll}
+                                onChange={(inserts) => setTimeline((current) => ({ ...current, broll: inserts }))}
+                                onSeek={(seconds) => playerRef.current?.seekTo(Math.floor(seconds * VIDEO_FPS))}
+                                getCurrentTime={() => (playerRef.current?.getCurrentFrame() ?? 0) / VIDEO_FPS}
+                            />
+                        </>
+                    )}
 
                     <div className="h-px bg-gray-100" />
 

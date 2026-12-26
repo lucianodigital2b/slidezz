@@ -3,11 +3,13 @@
 namespace App\Jobs;
 
 use App\Models\VideoProject;
+use App\Services\Broll\BrollPlanner;
 use App\Services\Video\AutoEditPlanner;
 use App\Services\Video\GroqTranscriber;
 use App\Services\Video\RecordingNormalizer;
 use App\Services\Video\SpeakerMatte;
 use App\Services\Video\StylePlanner;
+use App\Services\Video\TimelineRules;
 use App\Services\Video\VideoStyles;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -40,6 +42,7 @@ class AutoEditRecording implements ShouldQueue
         SpeakerMatte $matte,
         StylePlanner $stylePlanner,
         VideoStyles $videoStyles,
+        BrollPlanner $brollPlanner,
     ): void {
         $project = $this->videoProject;
         $rawDiskPath = $project->source_recording_path;
@@ -130,6 +133,14 @@ class AutoEditRecording implements ShouldQueue
                 );
             } else {
                 $timeline = $this->buildTimeline($project, $plan, $project->autoEditCaptionStyle());
+            }
+
+            if ($project->use_broll) {
+                $inserts = $brollPlanner->plan($project->workspace_id, $timeline, TimelineRules::totalDuration($timeline));
+
+                if ($inserts !== []) {
+                    $timeline['broll'] = $inserts;
+                }
             }
 
             $project->update([

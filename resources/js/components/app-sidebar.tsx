@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Bot, CalendarDays, Clapperboard, FileText, Images, KeyRound, Layers, LineChart, MessageCircle, MessageSquareReply, Microscope, Music2, Radar, Rocket, ScanSearch, ScrollText, Settings, Smartphone, Sparkles, Zap } from 'lucide-react';
+import { Bot, CalendarDays, Clapperboard, FileText, FolderHeart, Images, KeyRound, Layers, LineChart, MessageCircle, MessageSquareReply, Microscope, Music2, Radar, Rocket, ScanSearch, ScrollText, Settings, Smartphone, Sparkles, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AppLogo from '@/components/app-logo';
 import { NavUser } from '@/components/nav-user';
@@ -44,6 +44,7 @@ export function AppSidebar() {
         ...(tiktokEnabled ? [{ title: t('sidebar.automations'), href: '/automations', icon: Zap }] : []),
         ...(autoReplyEnabled ? [{ title: t('sidebar.autoReplies'), href: '/auto-replies', icon: MessageSquareReply }] : []),
         ...(internalTools ? [{ title: t('sidebar.mediaLibrary'), href: '/media-library', icon: Images }] : []),
+        ...(internalTools ? [{ title: t('sidebar.broll'), href: '/broll', icon: FolderHeart }] : []),
         { title: t('sidebar.slideshowEditor'), href: '/slideshow-editor', icon: Layers },
         { title: t('sidebar.videos'), href: '/videos', icon: Clapperboard },
         { title: t('sidebar.videoScripts'), href: '/video-scripts', icon: ScrollText },

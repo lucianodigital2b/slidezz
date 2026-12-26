@@ -54,6 +54,7 @@ class GetVideoTool extends Tool
                 'duration' => TimelineRules::totalDuration($video->timeline),
                 'style' => $video->timeline['style'] ?? null,
                 'beats' => $video->timeline['beats'] ?? [],
+                'broll' => $video->timeline['broll'] ?? [],
                 'transcript' => $video->transcript['text'] ?? null,
                 'preview_status' => $video->preview_status,
                 'preview_urls' => $video->previewUrls(),

@@ -170,6 +170,15 @@ return [
         'queue' => env('VIDEO_QUEUE', 'default'),
     ],
 
+    'broll' => [
+        // Sorting a big library must not hold up someone's render: its own queue, served last.
+        'queue' => env('BROLL_QUEUE', env('VIDEO_QUEUE', 'default')),
+        'max_clips' => (int) env('BROLL_MAX_CLIPS', 500),
+        'max_bytes' => (int) env('BROLL_MAX_BYTES', 5 * 1024 ** 3),
+        'max_seconds' => 180,
+        'max_upload_kb' => 204800,
+    ],
+
     'matte' => [
         'python' => env('MATTE_PYTHON'),
         'model' => env('MATTE_MODEL'),

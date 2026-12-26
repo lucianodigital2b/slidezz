@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Clapperboard, Loader2, Plus, Trash2, UploadCloud, Wand2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +26,9 @@ const STATUS_CLASS: Record<VideoSummary['status'], string> = {
 
 export default function VideosIndex({ videos, videoTemplates }: { videos: VideoSummary[]; videoTemplates: TemplateItem[] }) {
     const { t } = useTranslation();
+    const { internalTools } = usePage().props;
     const [creating, setCreating] = useState(false);
+    const [useBroll, setUseBroll] = useState(true);
     const [autoEditOpen, setAutoEditOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [template, setTemplate] = useState<string | null>(null);
@@ -147,6 +149,10 @@ export default function VideosIndex({ videos, videoTemplates }: { videos: VideoS
 
         if (template) {
             form.append('template', template);
+        }
+
+        if (internalTools && useBroll) {
+            form.append('use_broll', '1');
         }
 
         xhr.send(form);
@@ -293,6 +299,21 @@ export default function VideosIndex({ videos, videoTemplates }: { videos: VideoS
                                 <option value="post">{t('autoEdit.formats.post')}</option>
                             </select>
                         </div>
+
+                        {internalTools && (
+                            <label className="mb-4 flex cursor-pointer items-start gap-2 text-sm text-gray-700">
+                                <input
+                                    type="checkbox"
+                                    checked={useBroll}
+                                    onChange={(event) => setUseBroll(event.target.checked)}
+                                    className="mt-0.5 h-4 w-4 accent-[#1A2023]"
+                                />
+                                <span>
+                                    {t('autoEdit.useBroll')}
+                                    <span className="block text-xs text-gray-400">{t('autoEdit.useBrollHint')}</span>
+                                </span>
+                            </label>
+                        )}
 
                         {uploading && (
                             <div className="mb-4 h-2 w-full rounded-full bg-gray-100">

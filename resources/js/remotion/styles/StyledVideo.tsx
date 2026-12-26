@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { brollAt, BrollLayer } from '../BrollLayer';
 import type { Beat, CaptionItem, CaptionsTrack, StyleId, VideoClip, VideoStyle, VideoTimeline } from '../timeline';
 import { Checklist, CountUp, fitFontSize, MarkedText, Pop, SANS, textOn, useBeatMotion, useStyleFont } from './graphics';
 
@@ -83,6 +84,7 @@ export function StyledVideo({
                         }}
                     >
                         <Track clips={clips} />
+                        <BrollLayer inserts={timeline.broll} />
                     </div>
                 </div>
                 {beat && captions && caption && (
@@ -95,9 +97,11 @@ export function StyledVideo({
     return (
         <AbsoluteFill style={{ fontFamily: SANS, color: '#fff' }}>
             <Track clips={clips} />
+            <BrollLayer inserts={timeline.broll} />
             {id === 'backdrop' && <WordDim beat={giantWord} />}
             {giantWord && <GiantWord key={giantWord.id} beat={giantWord} accent={accent} />}
-            {giantWord && <Track clips={clips} matte />}
+            {/* Over a b-roll shot there is no speaker to stand in front of the word. */}
+            {giantWord && !brollAt(timeline.broll, time) && <Track clips={clips} matte />}
             {giantWord && <GiantWord key={`${giantWord.id}-veil`} beat={giantWord} accent={accent} veil />}
             <AbsoluteFill
                 style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0) 48%, rgba(0,0,0,0.5) 100%)' }}

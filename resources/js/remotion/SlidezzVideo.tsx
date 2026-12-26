@@ -5,6 +5,7 @@ import { slide } from '@remotion/transitions/slide';
 import { wipe } from '@remotion/transitions/wipe';
 import { Fragment } from 'react';
 import { AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, useCurrentFrame, useVideoConfig } from 'remotion';
+import { BrollLayer } from './BrollLayer';
 import { StyledVideo } from './styles/StyledVideo';
 import { clipFrames, transitionFramesAt, VIDEO_FPS } from './timeline';
 import type { CaptionsTrack, ClipTransition, TextPosition, VideoClip, VideoCompositionProps } from './timeline';
@@ -227,6 +228,7 @@ export function SlidezzVideo({ timeline, fontBaseUrl }: VideoCompositionProps) {
             ) : (
                 <>
                     <ClipTrack clips={clips} />
+                    <BrollLayer inserts={timeline.broll} />
                     {captions && <CaptionsOverlay captions={captions} />}
                 </>
             )}

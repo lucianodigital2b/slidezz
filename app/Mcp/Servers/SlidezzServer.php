@@ -13,10 +13,12 @@ use App\Mcp\Tools\GenerateImageTool;
 use App\Mcp\Tools\GenerateSlideshowTool;
 use App\Mcp\Tools\GetSlideshowTool;
 use App\Mcp\Tools\GetVideoTool;
+use App\Mcp\Tools\ListBrollTool;
 use App\Mcp\Tools\ListPostsTool;
 use App\Mcp\Tools\ListProjectsTool;
 use App\Mcp\Tools\ListSocialAccountsTool;
 use App\Mcp\Tools\ListVideoTemplatesTool;
+use App\Mcp\Tools\OrganizeBrollTool;
 use App\Mcp\Tools\RenderVideoTool;
 use App\Mcp\Tools\SaveVideoTemplateTool;
 use App\Mcp\Tools\SearchImagesTool;
@@ -59,6 +61,8 @@ class SlidezzServer extends Server
         EditVideoTool::class,
         SaveVideoTemplateTool::class,
         RenderVideoTool::class,
+        ListBrollTool::class,
+        OrganizeBrollTool::class,
     ];
 
     /**

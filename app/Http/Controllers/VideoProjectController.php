@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Jobs\AutoEditRecording;
 use App\Jobs\RenderVideo;
+use App\Models\BrollClip;
 use App\Models\SlideProject;
 use App\Models\SocialAccount;
 use App\Models\VideoProject;
 use App\Models\Workspace;
+use App\Services\Broll\BrollLibrary;
 use App\Services\Video\TimelineRules;
 use App\Services\Video\VideoStyles;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -132,6 +134,7 @@ class VideoProjectController extends Controller
             'language' => ['nullable', Rule::in(['pt', 'en'])],
             'caption_style' => ['nullable', Rule::in(['bold', 'clean'])],
             'template' => ['nullable', 'string', 'max:255'],
+            'use_broll' => ['nullable', 'boolean'],
         ]);
 
         $workspace = $this->workspace($request);
@@ -158,6 +161,7 @@ class VideoProjectController extends Controller
             'auto_edit_language' => $validated['language'] ?? null,
             'auto_edit_caption_style' => $style['caption_style'] ?? ($validated['caption_style'] ?? 'bold'),
             'template' => $template,
+            'use_broll' => $request->boolean('use_broll') && $request->user()->canSeeInternalTools(),
         ]);
 
         $recording = $this->storeRecording($video, $validated['file']);
@@ -210,6 +214,10 @@ class VideoProjectController extends Controller
         return Inertia::render('VideoEditor', [
             'videoProject' => $this->editorPayload($videoProject),
             'videoTemplates' => app(VideoStyles::class)->all($videoProject->workspace_id),
+            'broll' => $request->user()->canSeeInternalTools() ? [
+                'clips' => app(BrollLibrary::class)->clips($videoProject->workspace_id),
+                'folderKeys' => BrollClip::FOLDERS,
+            ] : null,
             'tiktokAccounts' => SocialAccount::where('workspace_id', $videoProject->workspace_id)
                 ->where('provider', 'tiktok')
                 ->get(['id', 'handle', 'avatar']),

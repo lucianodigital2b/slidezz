@@ -110,6 +110,13 @@ class RenderVideoPreviews implements ShouldQueue
             }
         }
 
+        // The person approving the edit has to see at least one of the cutaways.
+        if (($timeline['broll'] ?? []) !== []) {
+            $insert = $timeline['broll'][0];
+            $frame = $this->frameAt(((float) $insert['start'] + (float) $insert['end']) / 2, $totalDuration);
+            $frames = array_values(array_unique([...array_slice($frames, 0, 2), $frame]));
+        }
+
         $fallbacks = [0.15, 0.50, 0.85];
 
         foreach ($fallbacks as $percent) {

@@ -12,7 +12,10 @@ use RuntimeException;
  */
 class RecordingNormalizer
 {
-    public function normalize(string $localPath): string
+    /**
+     * @param  bool  $broll  A cutaway: no sound, and a smaller file since a library holds hundreds.
+     */
+    public function normalize(string $localPath, bool $broll = false): string
     {
         $ffmpeg = config('services.ffmpeg.binary', 'ffmpeg');
 
@@ -36,8 +39,7 @@ class RecordingNormalizer
             $localPath,
             '-map',
             '0:v:0',
-            '-map',
-            '0:a:0?',
+            ...($broll ? ['-an'] : ['-map', '0:a:0?']),
             '-vf',
             $filter,
             '-r',
@@ -49,15 +51,12 @@ class RecordingNormalizer
             '-preset',
             'veryfast',
             '-crf',
-            '19',
+            $broll ? '23' : '19',
             '-threads',
             '2',
             '-pix_fmt',
             'yuv420p',
-            '-c:a',
-            'aac',
-            '-b:a',
-            '128k',
+            ...($broll ? [] : ['-c:a', 'aac', '-b:a', '128k']),
             '-movflags',
             '+faststart',
             $outputPath,

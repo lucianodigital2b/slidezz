@@ -1,19 +1,19 @@
 {
   "videoTemplatePicker": {
-      "noStyle": "Sem estilo",
-      "delete": "Excluir template",
-      "confirmDelete": "Excluir o template \"{{name}}\"?",
-      "deleteFailed": "Não foi possível excluir o template."
+    "noStyle": "Sem estilo",
+    "delete": "Excluir template",
+    "confirmDelete": "Excluir o template \"{{name}}\"?",
+    "deleteFailed": "Não foi possível excluir o template."
   },
   "videoUpload": {
-      "acceptedFormats": "MP4, MOV ou WebM até 500 MB",
-      "chooseFile": "Escolher vídeo",
-      "uploading": "Enviando... {{progress}}%",
-      "success": "Pronto! Pode voltar pro Claude e avisar que enviou.",
-      "errorExpired": "Este link expirou. Peça um novo.",
-      "errorAlreadyUploaded": "Este vídeo já foi enviado.",
-      "errorTooLarge": "O arquivo precisa ter no máximo 500 MB.",
-      "errorOther": "Não foi possível enviar o vídeo. Tente novamente."
+    "acceptedFormats": "MP4, MOV ou WebM até 500 MB",
+    "chooseFile": "Escolher vídeo",
+    "uploading": "Enviando... {{progress}}%",
+    "success": "Pronto! Pode voltar pro Claude e avisar que enviou.",
+    "errorExpired": "Este link expirou. Peça um novo.",
+    "errorAlreadyUploaded": "Este vídeo já foi enviado.",
+    "errorTooLarge": "O arquivo precisa ter no máximo 500 MB.",
+    "errorOther": "Não foi possível enviar o vídeo. Tente novamente."
   },
   "common": {
     "save": "Salvar",
@@ -299,11 +299,20 @@
     "plans": {
       "starter": {
         "annualSub": "/mês, cobrado anualmente",
-        "features": ["10 imagens virais por mês", "Todos os templates", "Suporte por e-mail"]
+        "features": [
+          "10 imagens virais por mês",
+          "Todos os templates",
+          "Suporte por e-mail"
+        ]
       },
       "pro": {
         "annualSub": "/mês, cobrado anualmente",
-        "features": ["30 imagens virais por mês", "Todos os templates", "Suporte prioritário", "Acesso antecipado"]
+        "features": [
+          "30 imagens virais por mês",
+          "Todos os templates",
+          "Suporte prioritário",
+          "Acesso antecipado"
+        ]
       }
     }
   },
@@ -333,7 +342,8 @@
     "appScreenshots": "Fotos da loja",
     "videos": "Vídeos",
     "agent": "Agente",
-    "autoReplies": "Comentou → DM"
+    "autoReplies": "Comentou → DM",
+    "broll": "B-roll"
   },
   "generate": {
     "pageTitle": "Gerar Ideias",
@@ -349,8 +359,18 @@
       "removeLink": "Remover link",
       "inspiration": "Inspiração",
       "inspirationEmpty": "Sem ideias agora. Preencha a sua marca nas configurações para receber ideias do dia.",
-      "format": { "post": "Carrossel", "stories": "Stories" },
-      "settings": {"format": "Formato", "slides": "Slides", "images": "Imagens", "language": "Idioma", "template": "Modelo", "changeTemplate": "Trocar"},
+      "format": {
+        "post": "Carrossel",
+        "stories": "Stories"
+      },
+      "settings": {
+        "format": "Formato",
+        "slides": "Slides",
+        "images": "Imagens",
+        "language": "Idioma",
+        "template": "Modelo",
+        "changeTemplate": "Trocar"
+      },
       "slides": "{{count}} slides",
       "continue": "Continuar"
     },
@@ -427,97 +447,97 @@
       "cta": "Criar meu primeiro carrossel"
     }
   },
-    "schedule": {
-      "title": "Agenda",
-      "select": "Selecionar",
-      "done": "Concluir",
-      "list": "Lista",
-      "calendar": "Calendário",
-      "newPost": "Novo post",
-      "today": "Hoje",
-      "tomorrow": "Amanhã",
-      "yesterday": "Ontem",
-      "previous": "Anterior",
-      "next": "Próximo",
-      "week": "Semana",
-      "month": "Mês",
-      "filterAll": "Todos os posts",
-      "filterDrafts": "Rascunhos",
-      "filterScheduled": "Agendados",
-      "filterSent": "Enviados",
-      "queue": "Fila",
-      "drafts": "Rascunhos",
-      "sent": "Enviados",
-      "allAccounts": "Todas as contas",
-      "draft": "Rascunho",
-      "postCount_one": "{{count}} post",
-      "postCount_other": "{{count}} posts",
-      "emptyQueueTitle": "Nenhum post agendado",
-      "emptyDraftsTitle": "Nenhum rascunho",
-      "emptySentTitle": "Nada enviado ainda",
-      "emptyQueueHint": "Agende alguns posts e eles vão aparecer aqui",
-      "emptySentHint": "Os posts aparecem aqui assim que são publicados",
-      "status": {
-        "pending": "Agendado",
-        "publishing": "Enviando",
-        "failed": "Falhou",
-        "inbox": "Na caixa do TikTok",
-        "published": "Publicado"
-      },
-      "publishFailed": "Falha ao publicar",
-      "unknownError": "Ocorreu um erro desconhecido ao publicar na plataforma.",
-      "noAccounts": "Nenhuma conta conectada ainda. Conecte uma em Configurações.",
-      "clear": "Limpar",
-      "selectAll": "Selecionar todas",
-      "somethingWrong": "Algo deu errado.",
-      "moveFailed": "Não deu pra mover o post. Ele voltou pro horário original.",
-      "timePassed": "Esse horário já passou. Abra o post pra escolher um horário mais tarde.",
-      "bulkActions": "Ações em massa",
-      "clickToSelect": "Clique nos posts pra selecionar",
-      "selectedCount_one": "{{count}} selecionado",
-      "selectedCount_other": "{{count}} selecionados",
-      "newTime": "Novo horário",
-      "apply": "Aplicar",
-      "cancel": "Cancelar",
-      "changeTime": "Mudar horário",
-      "changeAccounts": "Mudar contas",
-      "delete": "Excluir",
-      "deleteCount": "Excluir {{count}}",
-      "leaveSelect": "Sair da seleção",
-      "changeAccountsDescription_one": "O post selecionado vai sair só nessas contas. Posts já publicados em alguma conta ficam de fora.",
-      "changeAccountsDescription_other": "Os {{count}} posts selecionados vão sair só nessas contas. Posts já publicados em alguma conta ficam de fora.",
-      "accountsCount_one": "{{count}} conta",
-      "accountsCount_other": "{{count}} contas",
-      "slideAlt": "Slide {{number}}",
-      "caption": "Legenda",
-      "copy": "Copiar",
-      "copied": "Copiada",
-      "noCaption": "Sem legenda.",
-      "accounts": "Contas",
-      "inboxNotLive": "Ainda não está no ar. Abra o TikTok como @{{handle}}: o rascunho está nas notificações da caixa de entrada. Adicione um som e a legenda e publique.",
-      "pickOneAccount": "Escolha pelo menos uma conta pra salvar. Pra cancelar o post, exclua.",
-      "hintEditable": "Arraste um post pra outro dia pra mover. Segure Alt ou Ctrl ao soltar pra duplicar.",
-      "hintPartlyPublished": "Algumas contas já publicaram este post: mover só muda as pendentes ou com falha. Duplique pra escolher outras contas.",
-      "onlyDuplicate": {
-        "inbox": "Este post já está na caixa do TikTok, então só pode ser duplicado.",
-        "published": "Este post já foi publicado, então só pode ser duplicado.",
-        "publishing": "Este post está sendo enviado, então só pode ser duplicado."
-      },
-      "confirmDelete": "Confirmar exclusão",
-      "publishAt": "Publicar em",
-      "duplicate": "Duplicar",
-      "saveChanges": "Salvar alterações",
-      "newPostTitle": "Agendar novo post",
-      "newPostDescription": "Escolha um post da sua biblioteca e as contas onde ele vai sair.",
-      "contentProject": "Projeto de conteúdo",
-      "selectProject": "Escolha um projeto",
-      "socialAccounts": "Contas sociais",
-      "publishDateTime": "Data e hora da publicação",
-      "scheduling": "Agendando...",
-      "scheduleToAccounts": "Agendar em {{count}} contas",
-      "schedulePost": "Agendar post",
-      "morePosts": "+{{count}} mais"
+  "schedule": {
+    "title": "Agenda",
+    "select": "Selecionar",
+    "done": "Concluir",
+    "list": "Lista",
+    "calendar": "Calendário",
+    "newPost": "Novo post",
+    "today": "Hoje",
+    "tomorrow": "Amanhã",
+    "yesterday": "Ontem",
+    "previous": "Anterior",
+    "next": "Próximo",
+    "week": "Semana",
+    "month": "Mês",
+    "filterAll": "Todos os posts",
+    "filterDrafts": "Rascunhos",
+    "filterScheduled": "Agendados",
+    "filterSent": "Enviados",
+    "queue": "Fila",
+    "drafts": "Rascunhos",
+    "sent": "Enviados",
+    "allAccounts": "Todas as contas",
+    "draft": "Rascunho",
+    "postCount_one": "{{count}} post",
+    "postCount_other": "{{count}} posts",
+    "emptyQueueTitle": "Nenhum post agendado",
+    "emptyDraftsTitle": "Nenhum rascunho",
+    "emptySentTitle": "Nada enviado ainda",
+    "emptyQueueHint": "Agende alguns posts e eles vão aparecer aqui",
+    "emptySentHint": "Os posts aparecem aqui assim que são publicados",
+    "status": {
+      "pending": "Agendado",
+      "publishing": "Enviando",
+      "failed": "Falhou",
+      "inbox": "Na caixa do TikTok",
+      "published": "Publicado"
     },
+    "publishFailed": "Falha ao publicar",
+    "unknownError": "Ocorreu um erro desconhecido ao publicar na plataforma.",
+    "noAccounts": "Nenhuma conta conectada ainda. Conecte uma em Configurações.",
+    "clear": "Limpar",
+    "selectAll": "Selecionar todas",
+    "somethingWrong": "Algo deu errado.",
+    "moveFailed": "Não deu pra mover o post. Ele voltou pro horário original.",
+    "timePassed": "Esse horário já passou. Abra o post pra escolher um horário mais tarde.",
+    "bulkActions": "Ações em massa",
+    "clickToSelect": "Clique nos posts pra selecionar",
+    "selectedCount_one": "{{count}} selecionado",
+    "selectedCount_other": "{{count}} selecionados",
+    "newTime": "Novo horário",
+    "apply": "Aplicar",
+    "cancel": "Cancelar",
+    "changeTime": "Mudar horário",
+    "changeAccounts": "Mudar contas",
+    "delete": "Excluir",
+    "deleteCount": "Excluir {{count}}",
+    "leaveSelect": "Sair da seleção",
+    "changeAccountsDescription_one": "O post selecionado vai sair só nessas contas. Posts já publicados em alguma conta ficam de fora.",
+    "changeAccountsDescription_other": "Os {{count}} posts selecionados vão sair só nessas contas. Posts já publicados em alguma conta ficam de fora.",
+    "accountsCount_one": "{{count}} conta",
+    "accountsCount_other": "{{count}} contas",
+    "slideAlt": "Slide {{number}}",
+    "caption": "Legenda",
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "noCaption": "Sem legenda.",
+    "accounts": "Contas",
+    "inboxNotLive": "Ainda não está no ar. Abra o TikTok como @{{handle}}: o rascunho está nas notificações da caixa de entrada. Adicione um som e a legenda e publique.",
+    "pickOneAccount": "Escolha pelo menos uma conta pra salvar. Pra cancelar o post, exclua.",
+    "hintEditable": "Arraste um post pra outro dia pra mover. Segure Alt ou Ctrl ao soltar pra duplicar.",
+    "hintPartlyPublished": "Algumas contas já publicaram este post: mover só muda as pendentes ou com falha. Duplique pra escolher outras contas.",
+    "onlyDuplicate": {
+      "inbox": "Este post já está na caixa do TikTok, então só pode ser duplicado.",
+      "published": "Este post já foi publicado, então só pode ser duplicado.",
+      "publishing": "Este post está sendo enviado, então só pode ser duplicado."
+    },
+    "confirmDelete": "Confirmar exclusão",
+    "publishAt": "Publicar em",
+    "duplicate": "Duplicar",
+    "saveChanges": "Salvar alterações",
+    "newPostTitle": "Agendar novo post",
+    "newPostDescription": "Escolha um post da sua biblioteca e as contas onde ele vai sair.",
+    "contentProject": "Projeto de conteúdo",
+    "selectProject": "Escolha um projeto",
+    "socialAccounts": "Contas sociais",
+    "publishDateTime": "Data e hora da publicação",
+    "scheduling": "Agendando...",
+    "scheduleToAccounts": "Agendar em {{count}} contas",
+    "schedulePost": "Agendar post",
+    "morePosts": "+{{count}} mais"
+  },
   "analytics": {
     "title": "Visão Geral de Analytics",
     "subtitle": "Acompanhe suas métricas de desempenho e engajamento",
@@ -872,13 +892,34 @@
       "layout": "Layout",
       "layoutSlide": "Slide {{index}}",
       "layouts": {
-        "bg_photo":        { "name": "Foto no fundo",        "desc": "Foto full-bg com texto sobreposto" },
-        "text_photo_text": { "name": "Texto · foto · texto", "desc": "Título, foto no meio, body baixo" },
-        "photo_top":       { "name": "Foto no topo",         "desc": "Foto em cima, texto embaixo" },
-        "photo_bottom":    { "name": "Foto embaixo",         "desc": "Texto em cima, foto embaixo" },
-        "photo_left":      { "name": "Foto lateral",         "desc": "Foto esquerda, texto direita" },
-        "text_only":       { "name": "Texto puro",           "desc": "Só texto, sem imagem" },
-        "image_only":      { "name": "Imagem pura",          "desc": "Só a imagem (texto oculto)" }
+        "bg_photo": {
+          "name": "Foto no fundo",
+          "desc": "Foto full-bg com texto sobreposto"
+        },
+        "text_photo_text": {
+          "name": "Texto · foto · texto",
+          "desc": "Título, foto no meio, body baixo"
+        },
+        "photo_top": {
+          "name": "Foto no topo",
+          "desc": "Foto em cima, texto embaixo"
+        },
+        "photo_bottom": {
+          "name": "Foto embaixo",
+          "desc": "Texto em cima, foto embaixo"
+        },
+        "photo_left": {
+          "name": "Foto lateral",
+          "desc": "Foto esquerda, texto direita"
+        },
+        "text_only": {
+          "name": "Texto puro",
+          "desc": "Só texto, sem imagem"
+        },
+        "image_only": {
+          "name": "Imagem pura",
+          "desc": "Só a imagem (texto oculto)"
+        }
       }
     },
     "rightPanel": {
@@ -1351,11 +1392,11 @@
     "beatItem": "Efeito {{index}}",
     "beatType": "Tipo",
     "beatTypes": {
-        "word": "Palavra",
-        "card": "Card",
-        "number": "Número",
-        "checklist": "Lista",
-        "mark": "Sublinhado"
+      "word": "Palavra",
+      "card": "Card",
+      "number": "Número",
+      "checklist": "Lista",
+      "mark": "Sublinhado"
     },
     "beatText": "Texto",
     "beatValue": "Valor",
@@ -1414,7 +1455,40 @@
     "addMusic": "Adicionar música",
     "removeMusic": "Remover música",
     "volume": "Volume",
-    "totalDuration": "Duração total: {{seconds}}s"
+    "totalDuration": "Duração total: {{seconds}}s",
+    "broll": {
+      "title": "B-roll",
+      "suggest": "Sugerir com IA",
+      "libraryEmpty": "Sua biblioteca está vazia. Envie clipes.",
+      "noReadyClips": "Nenhum clipe pronto ainda.",
+      "emptyState": "Nenhum b-roll neste vídeo ainda.",
+      "start": "Início",
+      "end": "Fim",
+      "swap": "Trocar clipe",
+      "remove": "Remover",
+      "missingClip": "Clipe removido",
+      "duration": "{{seconds}}s",
+      "add": "Adicionar b-roll",
+      "pickerTitle": "Escolher clipe de b-roll",
+      "pickerSearchPlaceholder": "Buscar clipes",
+      "pickerAllFolders": "Todas as pastas",
+      "cannotFit": "Não dá para encaixar esse b-roll nesse momento.",
+      "overlap": "Já existe um b-roll nesse momento.",
+      "noRoom": "Não há pelo menos 1 segundo de espaço nesse ponto.",
+      "added": "B-roll adicionado.",
+      "swapped": "B-roll trocado."
+    },
+    "phonePreview": {
+      "label": "Ver o vídeo no celular",
+      "none": "Sem moldura",
+      "phone": "iPhone",
+      "reels": "Reels",
+      "tiktok": "TikTok",
+      "handle": "seu_perfil"
+    },
+    "play": "Reproduzir",
+    "pause": "Pausar",
+    "seek": "Posição do vídeo"
   },
   "tiktokDraft": {
     "send": "Enviar pro TikTok",
@@ -1608,7 +1682,9 @@
     "noCaptions": "Nenhuma legenda ainda",
     "zoom": "Zoom",
     "zoomNone": "Nenhum",
-    "zoomPunch": "Punch-in"
+    "zoomPunch": "Punch-in",
+    "useBroll": "Usar meu b-roll",
+    "useBrollHint": "A IA encaixa clipes da sua biblioteca onde combinam com a fala."
   },
   "breakdowns": {
     "title": "Breakdown de viral",
@@ -1788,5 +1864,95 @@
       "content": "Conteúdo",
       "cta": "CTA"
     }
+  },
+  "broll": {
+    "title": "Biblioteca de b-roll",
+    "subtitle": "Suba seus clipes e a IA separa em pastas sozinha. Depois eles entram nos seus vídeos na hora certa.",
+    "uploadClips": "Enviar clipes",
+    "copyLink": "Copiar link pro celular",
+    "sortAgain": "Organizar de novo",
+    "copySuccess": "Link copiado",
+    "copyFailed": "Não foi possível copiar",
+    "sortDone": "Organização iniciada",
+    "errorGeneric": "Algo deu errado",
+    "noFolder": "Sem pasta",
+    "bestShots": "Melhores",
+    "noTags": "Nenhuma tag ainda",
+    "pendingTitle": "Organizando",
+    "pendingCount": "{{count}} clipes organizando",
+    "failedTitle": "Clipes com erro",
+    "emptyTitle": "Sua biblioteca de b-roll está vazia",
+    "emptyHint": "Suba vários clipes de uma vez, do computador ou do celular. A IA assiste cada um, descreve e coloca na pasta certa.",
+    "resultsTitle": "Resultados",
+    "clearFilters": "Limpar filtros",
+    "noResults": "Nenhum clipe encontrado",
+    "searchLabel": "Buscar clipes",
+    "searchPlaceholder": "Buscar nome, descrição ou tag",
+    "close": "Fechar",
+    "selectAtLeastOne": "Selecione pelo menos um clipe",
+    "selectAll": "Selecionar todos",
+    "selectClip": "Selecionar {{name}}",
+    "moveToFolder": "Mover para pasta",
+    "move": "Mover",
+    "newFolder": "Nova pasta",
+    "newFolderPlaceholder": "Nome da nova pasta",
+    "newFolderRequired": "Digite um nome para a nova pasta",
+    "folderMaxLength": "Use no máximo 40 caracteres",
+    "selectFolder": "Escolha uma pasta",
+    "clipsMoved_one": "{{count}} clipe movido",
+    "clipsMoved_other": "{{count}} clipes movidos",
+    "deleteSelected": "Excluir selecionados",
+    "confirmDelete": "Tem certeza?",
+    "confirmDeleteButton": "Excluir",
+    "cancel": "Cancelar",
+    "clipsDeleted_one": "{{count}} clipe excluído",
+    "clipsDeleted_other": "{{count}} clipes excluídos",
+    "renameFolder": "Renomear pasta",
+    "renamePlaceholder": "Novo nome da pasta",
+    "renameSuccess": "Pasta renomeada",
+    "renameEmpty": "Digite um nome para a pasta",
+    "noClipsInFolder": "Nenhum clipe nesta pasta",
+    "summary": {
+      "title": "Resumo",
+      "clipCount": "{{count}} clipes",
+      "readyCount": "{{ready}} de {{total}} prontos",
+      "storage": "{{used}} de {{limit}} usados",
+      "topTags": "Tags mais usadas"
+    },
+    "folders": {
+      "talking_head": "Falando pra câmera",
+      "people": "Pessoas",
+      "home": "Casa",
+      "work": "Trabalho",
+      "laptop": "Laptop",
+      "travel": "Viagem",
+      "city": "Cidade",
+      "nature": "Natureza",
+      "food": "Comida",
+      "fitness": "Treino",
+      "beauty": "Beleza",
+      "product": "Produto",
+      "screen": "Tela",
+      "other": "Outros"
+    }
+  },
+  "brollUpload": {
+    "title": "Enviar b-roll",
+    "acceptedFormats": "MP4, MOV ou WebM até 200 MB",
+    "chooseFiles": "Escolher vídeos",
+    "chooseMore": "Escolher mais vídeos",
+    "dropHint": "Toque para selecionar vários clipes",
+    "success_one": "{{count}} clipe recebido com sucesso",
+    "success_other": "{{count}} clipes recebidos com sucesso",
+    "sendMore": "Enviar mais",
+    "errorTooLarge": "Cada clipe deve ter no máximo 200 MB",
+    "errorNotVideo": "Envie apenas arquivos de vídeo MP4, MOV ou WebM",
+    "errorExpired": "Sessão expirada. Atualize a página.",
+    "errorForbidden": "Você não tem permissão para enviar clipes.",
+    "errorLimit": "Limite de clipes ou armazenamento atingido.",
+    "errorOther": "Não foi possível enviar o clipe.",
+    "progress": "{{done}} de {{total}} enviados",
+    "failedTitle": "Falhas",
+    "retry": "Tentar de novo"
   }
 }

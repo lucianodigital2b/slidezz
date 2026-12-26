@@ -2,9 +2,11 @@
 
 namespace App\Mcp\Tools;
 
+use App\Exceptions\BrollException;
 use App\Jobs\RenderVideoPreviews;
 use App\Mcp\Tools\Concerns\ManagesVideos;
 use App\Models\VideoProject;
+use App\Services\Broll\BrollPlanner;
 use App\Services\Video\TimelineRules;
 use App\Services\Video\VideoStyles;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -55,6 +57,11 @@ class EditVideoTool extends Tool
             'beats.*.items.*' => ['required', 'string', 'max:40'],
             'remove_beat_ids' => ['nullable', 'array'],
             'remove_beat_ids.*' => ['required', 'string', 'max:64'],
+            'suggest_broll' => ['nullable', 'boolean'],
+            'broll' => ['nullable', 'array', 'max:40'],
+            'broll.*.clip_id' => ['required', 'integer'],
+            'broll.*.start' => ['required', 'numeric', 'min:0'],
+            'broll.*.end' => ['required', 'numeric', 'gt:broll.*.start'],
         ]);
         $validated = array_filter($validated, fn (mixed $value): bool => $value !== null);
 
@@ -125,6 +132,19 @@ class EditVideoTool extends Tool
                 }
             }
 
+            if ($user->canSeeInternalTools()) {
+                if ($validated['suggest_broll'] ?? false) {
+                    $timeline['broll'] = app(BrollPlanner::class)->plan($workspace->id, $timeline, TimelineRules::totalDuration($timeline));
+                } elseif (array_key_exists('broll', $validated)) {
+                    $timeline['broll'] = BrollPlanner::fromAgent($workspace->id, $validated['broll']);
+                    $problem = TimelineRules::brollProblem($timeline['broll'], TimelineRules::totalDuration($timeline));
+
+                    if ($problem !== null) {
+                        return Response::error($problem);
+                    }
+                }
+            }
+
             $video->update([
                 'title' => $video->title,
                 'timeline' => TimelineRules::normalizeTimeline($timeline),
@@ -146,9 +166,12 @@ class EditVideoTool extends Tool
                 'video_id' => $video->id,
                 'style' => $timeline['style'] ?? null,
                 'beats' => $timeline['beats'] ?? [],
+                'broll' => $timeline['broll'] ?? [],
                 'preview_status' => $video->preview_status,
                 'next_step' => $nextStep,
             ]);
+        } catch (BrollException $e) {
+            return Response::error($e->getMessage());
         } catch (ModelNotFoundException $e) {
             return Response::error('Not found.');
         }
@@ -174,6 +197,14 @@ class EditVideoTool extends Tool
                 'items' => $schema->array()->items($schema->string())->description('checklist only, 2 to 4 items.'),
             ]))->max(60)->description('Replaces ALL beats: send the full list from get_video with your changes. Beats cannot overlap.')->nullable(),
             'remove_beat_ids' => $schema->array()->items($schema->string())->nullable(),
+            ...(auth()->user()?->canSeeInternalTools() ? [
+                'suggest_broll' => $schema->boolean()->description('true: Slidezz picks clips of the b-roll library that match what is said, replacing the current ones.')->nullable(),
+                'broll' => $schema->array()->items($schema->object([
+                    'clip_id' => $schema->integer()->description('Clip id from list_broll.')->required(),
+                    'start' => $schema->number()->description('Seconds in the edited video.')->required(),
+                    'end' => $schema->number()->description('Seconds in the edited video, 1 to 8 after start.')->required(),
+                ]))->max(40)->description('Replaces ALL b-roll inserts; an empty list removes them. They cannot overlap.')->nullable(),
+            ] : []),
         ];
     }
 }

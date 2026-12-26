@@ -38,6 +38,7 @@ class CreateVideoTool extends Tool
             'title' => ['nullable', 'string', 'max:255'],
             'format' => ['nullable', Rule::in(VideoProject::FORMATS)],
             'language' => ['nullable', Rule::in(['pt', 'en'])],
+            'use_broll' => ['nullable', 'boolean'],
         ]);
 
         $styles = app(VideoStyles::class);
@@ -57,6 +58,7 @@ class CreateVideoTool extends Tool
             'auto_edit_language' => $validated['language'] ?? null,
             'auto_edit_caption_style' => $style['caption_style'],
             'template' => $validated['template'],
+            'use_broll' => ($validated['use_broll'] ?? false) && $user->canSeeInternalTools(),
         ]);
 
         return Response::json([
@@ -73,6 +75,9 @@ class CreateVideoTool extends Tool
             'title' => $schema->string()->max(255)->description('Optional project title.')->nullable(),
             'format' => $schema->string()->description('stories or post.')->nullable(),
             'language' => $schema->string()->description('pt or en.')->nullable(),
+            ...(auth()->user()?->canSeeInternalTools() ? [
+                'use_broll' => $schema->boolean()->description('Cut to clips of the user\'s own b-roll library (list_broll) where they match what is said.')->nullable(),
+            ] : []),
         ];
     }
 }

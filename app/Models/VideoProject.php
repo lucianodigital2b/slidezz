@@ -59,6 +59,7 @@ class VideoProject extends Model
         'matte_path',
         'preview_paths',
         'preview_status',
+        'use_broll',
     ];
 
     protected $attributes = [
@@ -72,6 +73,7 @@ class VideoProject extends Model
         'transcript' => 'array',
         'auto_edit_plan' => 'array',
         'preview_paths' => 'array',
+        'use_broll' => 'boolean',
     ];
 
     public function workspace()
