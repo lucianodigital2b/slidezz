@@ -1934,7 +1934,9 @@
       "product": "Product",
       "screen": "Screen",
       "other": "Other"
-    }
+    },
+    "folderClips_one": "{{count}} clip",
+    "folderClips_other": "{{count}} clips"
   },
   "brollUpload": {
     "title": "Upload b-roll",

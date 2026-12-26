@@ -1934,7 +1934,9 @@
       "product": "Produto",
       "screen": "Tela",
       "other": "Outros"
-    }
+    },
+    "folderClips_one": "{{count}} clipe",
+    "folderClips_other": "{{count}} clipes"
   },
   "brollUpload": {
     "title": "Enviar b-roll",

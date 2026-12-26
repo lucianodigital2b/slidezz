@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { FolderCard } from '@/components/broll/folder-card';
 import UploadProgress from '@/components/broll/upload-progress';
 import { useBrollUpload } from '@/components/broll/use-broll-upload';
 import { csrfHeaders } from '@/lib/csrf';
@@ -27,7 +28,6 @@ interface BrollProps {
 }
 
 const NO_FOLDER = '__none__';
-const MAX_MOSAIC_THUMBS = 18;
 
 function formatDuration(seconds: number): string {
     const rounded = Math.max(0, Math.round(seconds));
@@ -672,88 +672,36 @@ export default function Broll({
                             )}
                         </section>
                     ) : (
-                        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        <section className="grid grid-cols-2 gap-x-5 gap-y-8 xl:grid-cols-3">
                             {bestClips.length > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        openFolder('best')
-                                    }
-                                    className="rounded-2xl border bg-white p-4 text-left shadow-sm hover:border-gray-300"
-                                >
-                                    <div className="mb-3 flex items-center justify-between gap-2">
-                                        <h3 className="truncate text-sm font-semibold text-gray-900">
-                                            {t('broll.bestShots')}
-                                        </h3>
-                                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-                                            {bestClips.length}
-                                        </span>
-                                    </div>
-
-                                    <div className="grid grid-cols-6 gap-0.5 overflow-hidden rounded-2xl bg-gray-100">
-                                        {bestClips
-                                            .slice(0, MAX_MOSAIC_THUMBS)
-                                            .map((clip) => (
-                                                <img
-                                                    key={clip.id}
-                                                    src={
-                                                        clip.thumb ||
-                                                        clip.url
-                                                    }
-                                                    alt=""
-                                                    loading="lazy"
-                                                    className="aspect-[9/16] w-full object-cover"
-                                                />
-                                            ))}
-                                    </div>
-                                </button>
+                                <FolderCard
+                                    featured
+                                    label={t('broll.bestShots')}
+                                    countLabel={t('broll.folderClips', {
+                                        count: bestClips.length,
+                                    })}
+                                    clips={bestClips}
+                                    onOpen={() => openFolder('best')}
+                                />
                             )}
 
                             {folderGroups.map(([folder, folderClips]) => {
                                 const key = folder ?? NO_FOLDER;
-                                const label =
-                                    folder === null
-                                        ? t('broll.noFolder')
-                                        : folderLabel(folder);
 
                                 return (
-                                    <button
+                                    <FolderCard
                                         key={key}
-                                        type="button"
-                                        onClick={() =>
-                                            openFolder(key)
+                                        label={
+                                            folder === null
+                                                ? t('broll.noFolder')
+                                                : folderLabel(folder)
                                         }
-                                        className="rounded-2xl border bg-white p-4 text-left shadow-sm hover:border-gray-300"
-                                    >
-                                        <div className="mb-3 flex items-center justify-between gap-2">
-                                            <h3 className="truncate text-sm font-semibold text-gray-900">
-                                                {label}
-                                            </h3>
-                                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-                                                {folderClips.length}
-                                            </span>
-                                        </div>
-
-                                        <div className="grid grid-cols-6 gap-0.5 overflow-hidden rounded-2xl bg-gray-100">
-                                            {folderClips
-                                                .slice(
-                                                    0,
-                                                    MAX_MOSAIC_THUMBS,
-                                                )
-                                                .map((clip) => (
-                                                    <img
-                                                        key={clip.id}
-                                                        src={
-                                                            clip.thumb ||
-                                                            clip.url
-                                                        }
-                                                        alt=""
-                                                        loading="lazy"
-                                                        className="aspect-[9/16] w-full object-cover"
-                                                    />
-                                                ))}
-                                        </div>
-                                    </button>
+                                        countLabel={t('broll.folderClips', {
+                                            count: folderClips.length,
+                                        })}
+                                        clips={folderClips}
+                                        onOpen={() => openFolder(key)}
+                                    />
                                 );
                             })}
                         </section>
