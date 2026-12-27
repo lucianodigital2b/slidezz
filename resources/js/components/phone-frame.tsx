@@ -70,13 +70,20 @@ function TabBar({ ui }: { ui: 'reels' | 'tiktok' }) {
 }
 
 /**
- * An iPhone around a 9:16 video, with the real proportions of the device (a 393 x 852
- * screen). The video starts at the top and the app's own bar takes what is left below it,
- * as in the apps. Sizes are in container units, so the frame scales as a whole.
+ * Frame height for a width of 100: the bezels (5) and the 9:16 video on the 95 left, plus
+ * the app's bar (19) when there is one.
+ */
+const FRAME_HEIGHT = 5 + (95 * 16) / 9;
+const TAB_BAR_HEIGHT = 19;
+
+/**
+ * An iPhone around a 9:16 video. A real iPhone screen is taller than 9:16, which would leave
+ * a black band under the video or crop its sides, so the frame is only as tall as what it
+ * shows. Sizes are in container units, so the frame scales as a whole.
  */
 export function PhoneFrame({ ui = 'none', handle, caption, children }: PhoneFrameProps) {
     return (
-        <div className="relative h-full max-w-full" style={{ aspectRatio: '413 / 872', containerType: 'size' }}>
+        <div className="relative h-full max-w-full" style={{ aspectRatio: `100 / ${FRAME_HEIGHT + (ui === 'none' ? 0 : TAB_BAR_HEIGHT)}`, containerType: 'size' }}>
             {/* Side buttons */}
             <div aria-hidden className="absolute top-[36cqw] -left-[0.7cqw] h-[7cqw] w-[1.4cqw] rounded-l bg-[#3b3e42]" />
             <div aria-hidden className="absolute top-[50cqw] -left-[0.7cqw] h-[13cqw] w-[1.4cqw] rounded-l bg-[#3b3e42]" />
